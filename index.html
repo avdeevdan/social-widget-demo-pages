@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/widget/widget.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/property-editor/property-editor.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/input/input.css">
-<link rel="stylesheet" href="styles.css?v=105">
+<link rel="stylesheet" href="styles.css?v=114">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -159,7 +159,11 @@
                           <span class="tb__icon" aria-hidden="true">&#xE708;</span>
                           <span class="tb__caption">Соцсети</span>
                         </button>
-                        <button type="button" class="tb__btn" id="socialStyleToggle" aria-label="Стиль соцсетей" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialStyle"><span class="tb__icon" style="font-family:'cbuc-icons';font-size:20px" aria-hidden="true">&#xEBBB;</span></button>
+                        <button type="button" class="tb__btn" id="socialStyleToggle" data-style-button="basic" aria-label="Стиль соцсетей" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialStyle">
+                          <span class="tb__icon" style="font-family:'cbuc-icons';font-size:20px" aria-hidden="true">&#xEBBB;</span>
+                          <span class="social-toolbar-style__preview" aria-hidden="true"></span>
+                          <span class="tb__arrow" aria-hidden="true"></span>
+                        </button>
                         <button type="button" class="tb__btn" id="socialToolbarColorToggle" aria-label="Выбрать цвет соцсетей" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor"><span class="tb__icon" aria-hidden="true"><i class="tb__sw"></i></span></button>
                         <button type="button" class="tb__btn" aria-label="Настройка текста" hidden><span class="tb__icon" aria-hidden="true">&#xEAC9;</span></button>
                         <button type="button" class="tb__btn" id="socialSizeToggle" aria-label="Настройка размера" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialSize"><span class="tb__icon" aria-hidden="true">&#xE63E;</span></button>
@@ -274,6 +278,11 @@
                               <span class="pe__label" id="socialLayoutLabel">Оформление</span>
                               <div class="social-settings__style">
                                 <button type="button" class="btn btn--link btn--style-link btn--size-m social-settings__font" id="socialColorModeToggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialStyle"><span class="btn__caption">Свое</span></button>
+                                <div class="social-settings__compact-style" id="socialCompactStyle">
+                                  <button type="button" class="btn btn--link btn--size-m btn--icon" id="socialCompactStyleToggle" aria-label="Стиль виджета" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialStyle">
+                                    <span class="btn__icon" aria-hidden="true">&#xE9E2;</span>
+                                  </button>
+                                </div>
                               </div>
                               <button type="button" class="social-settings__arrow" id="socialAppearanceToggle" aria-label="Настройки оформления" aria-expanded="false" aria-controls="socialAppearance"></button>
                               <span class="pe__label social-settings__direction" hidden>Расположение</span>
@@ -322,6 +331,7 @@
                                   <span class="tumbler__caption">Справа</span>
                                 </label>
                               </div>
+                              <div class="social-settings__compact-size" id="socialCompactSize"></div>
                             </div>
                             <div class="pe__card social-settings__dimensions" id="socialWidgetDimensions">
                               <span class="pe__label">Ширина</span><span class="pe__dim" id="socialWidthSummary"><span class="pe__dim-value"></span><span class="pe__dim-unit"></span></span>
@@ -330,7 +340,7 @@
                             </div>
                             <div class="pe__card social-settings__appearance" id="socialItemSettings" aria-label="Оформление пунктов">
                               <strong class="social-settings__item-heading" hidden>КНОПКА</strong>
-                              <span class="pe__label">Стиль</span>
+                              <span class="pe__label" id="socialItemStyleLabel">Стиль</span>
                               <div class="social-settings__style">
                                 <button type="button" class="btn btn--link btn--size-m btn--icon" id="socialItemStyle" aria-label="Стиль пунктов: Ссылка" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialStyle">
                                   <span class="btn__icon" aria-hidden="true">&#xE9E2;</span>
@@ -548,16 +558,22 @@
                         <button type="button" class="social-style__close close-button close-button--external close-button--size-m" aria-label="Закрыть окно стилей"></button>
                         <div class="social-style__previews" id="socialStylePreviews"></div>
                         <div id="socialStyleSwitchPresets" hidden>
-                          <label class="social-style__switch">
-                            <span>Брендированные цвета</span>
-                            <input type="checkbox" id="socialStyleBrandSwitch" role="switch">
-                          </label>
-                          <div class="social-style__group" id="socialStyleSwitchButtons" role="group" aria-labelledby="socialStyleSwitchButtonsTitle">
-                            <div class="social-style__heading" id="socialStyleSwitchButtonsTitle">Кнопка</div>
+                          <div class="social-style__switch-header">
+                            <span id="socialStyleSwitchTitle">Стиль</span>
+                            <div class="tumbler tumbler--size-m social-style__switch" role="radiogroup" aria-label="Цвет образцов">
+                              <label class="tumbler__item">
+                                <input class="tumbler__input" type="radio" name="socialStylePreviewColor" value="custom" aria-label="Свой" checked>
+                                <span class="social-style__switch-swatch" aria-hidden="true"></span>
+                                <span class="tumbler__caption">Свой</span>
+                              </label>
+                              <label class="tumbler__item">
+                                <input class="tumbler__input" type="radio" name="socialStylePreviewColor" value="brand" id="socialStyleBrandSwitch" aria-label="Брендированный">
+                                <span class="social-style__switch-swatch social-style__switch-swatch--brand" aria-hidden="true"></span>
+                                <span class="tumbler__caption">Брендированный</span>
+                              </label>
+                            </div>
                           </div>
-                          <div class="social-style__group" id="socialStyleSwitchLinks" role="group" aria-labelledby="socialStyleSwitchLinksTitle">
-                            <div class="social-style__heading" id="socialStyleSwitchLinksTitle">Ссылка</div>
-                          </div>
+                          <div class="social-style__group" id="socialStyleSwitchButtons" role="group" aria-labelledby="socialStyleSwitchTitle"></div>
                         </div>
                         <div id="socialStyleGroupedPresets" hidden>
                           <div class="social-style__group" id="socialStyleCustomGroup" role="group" aria-labelledby="socialStyleCustomTitle">
@@ -650,7 +666,30 @@
       <div class="df-options" role="radiogroup" aria-labelledby="socialAppearanceScenariosTitle">
         <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="in-place" checked><span>Настройка по месту</span></label>
         <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="appearance-window"><span>Общее окно оформления</span></label>
-        <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="brand-picker"><span>Переключатель Брендированный в окне выбора цвета</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="flexbe"><span>Почти как у Flexbe</span></label>
+      </div>
+    </section>
+    <section aria-labelledby="socialStyleScenariosTitle">
+      <h2 class="df-group" id="socialStyleScenariosTitle">Окно выбора стиля</h2>
+      <div class="df-options" role="radiogroup" aria-labelledby="socialStyleScenariosTitle">
+        <label class="social-scenarios__option"><input type="radio" name="socialStyleScenario" value="mixed" checked><span>Смешанный</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialStyleScenario" value="switch"><span>С переключателем</span></label>
+      </div>
+    </section>
+    <section aria-labelledby="socialStyleButtonScenariosTitle">
+      <h2 class="df-group" id="socialStyleButtonScenariosTitle">Кнопка «Стиль» в тулбаре</h2>
+      <div class="df-options" role="radiogroup" aria-labelledby="socialStyleButtonScenariosTitle">
+        <label class="social-scenarios__option"><input type="radio" name="socialStyleButton" value="basic" checked><span>Базовый (иконка)</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialStyleButton" value="button"><span>Превью стиля (кнопки)</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialStyleButton" value="items"><span>Мини-превью пунктов</span></label>
+      </div>
+    </section>
+    <section id="socialGradientScenarios" aria-labelledby="socialGradientScenariosTitle" hidden>
+      <h2 class="df-group" id="socialGradientScenariosTitle">Градиент брендированного цвета</h2>
+      <div class="df-options" role="radiogroup" aria-labelledby="socialGradientScenariosTitle">
+        <label class="social-scenarios__option"><input type="radio" name="socialBrandGradient" value="1" checked><span>Вариант 1</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialBrandGradient" value="2"><span>Вариант 2</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialBrandGradient" value="3"><span>Вариант 3</span></label>
       </div>
     </section>
   </div>
@@ -669,6 +708,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=91"></script>
+<script src="app.js?v=99"></script>
 </body>
 </html>
