@@ -191,7 +191,7 @@
   const socialAddExtra = $('socialAddExtra');
   const socialAddMore = socialAdd.querySelector('.social-add__more');
   const socialPresets = [
-    { label: 'Иконки в акцентном цвете', shortLabel: 'Ссылка', classes: 'btn--link' },
+    { label: 'Цветные иконки', shortLabel: 'Цветные иконки', classes: 'btn--link' },
     { label: 'Иконки в цветах соцсетей', shortLabel: 'Ссылка · бренд', classes: 'btn--link social-button--brand' },
     { label: 'Круглые с акцентной заливкой', shortLabel: 'Круглая', classes: 'btn--filled social-button--round' },
     { label: 'Круглые с заливкой в цветах соцсетей', shortLabel: 'Круглая · бренд', classes: 'btn--filled social-button--round social-button--brand' },
@@ -217,31 +217,31 @@
   }
 
   const shapePresets = [
-    { label: 'Кнопка-ссылка', shortLabel: 'Ссылка', classes: 'btn--link' },
+    { label: 'Цветные иконки', shortLabel: 'Цветные иконки', classes: 'btn--link' },
     { label: 'Контурная круглая', classes: 'btn--outlined social-button--round' },
-    { label: 'Контурная квадратная со скруглением', classes: 'btn--outlined social-button--rounded' },
+    { label: 'Контурная квадратная', classes: 'btn--outlined social-button--rounded' },
     { label: 'Залитая круглая', classes: 'btn--filled social-button--round' },
-    { label: 'Залитая квадратная со скруглением', classes: 'btn--filled social-button--rounded' },
+    { label: 'Залитая квадратная', classes: 'btn--filled social-button--rounded' },
   ];
   addStyleOptions(socialStylePreviews, socialPresets, 'social-style__preview-row');
   markSocialStyle(socialStylePreviews, socialStylePreviews.firstElementChild);
   const squarePreset = { label: 'Квадратная', classes: 'btn--square' };
-  const switchButtonPresets = [
-    { ...shapePresets[0], shortLabel: 'Без фона' },
+  const widgetStylePresets = [
+    { ...shapePresets[0] },
     shapePresets[3],
     shapePresets[1],
     shapePresets[4],
     shapePresets[2],
     squarePreset,
   ];
-  addStyleOptions($('socialStyleSwitchButtons'), switchButtonPresets, 'social-style__tile');
+  addStyleOptions($('socialStyleSwitchButtons'), widgetStylePresets, 'social-style__tile');
   const groupedPresets = [
-    { ...shapePresets[0], label: 'Свой цвет, без фона', shortLabel: 'Без фона' },
+    { ...shapePresets[0] },
     { ...shapePresets[1], label: 'Свой цвет, контурная', shortLabel: 'Контурная' },
     { ...shapePresets[3], label: 'Свой цвет, залитая', shortLabel: 'Залитая' },
     { ...squarePreset, label: 'Свой цвет, квадратная', shortLabel: 'Квадратная' },
   ];
-  addStyleOptions($('socialStyleCustomGroup'), groupedPresets, 'social-style__tile');
+  addStyleOptions($('socialStyleCustomGroup'), widgetStylePresets, 'social-style__tile');
   addStyleOptions($('socialStyleBrandGroup'), groupedPresets.map((preset) => ({
     ...preset, classes: preset.classes + ' social-button--brand',
     label: preset.label.replace('Свой цвет', 'Брендированный цвет'),
@@ -322,7 +322,6 @@
     }
     displayedStyle = option;
     renderStyleToolbarPreview();
-    $('socialGradientScenarios').hidden = sel.dataset.colorMode !== 'brand';
     socialToolbarColorToggle.hidden = sel.dataset.colorMode === 'brand' && !hasWidgetAppearance();
     itemToolbarColor.hidden = socialToolbarColorToggle.hidden;
     updateWidgetDimensions();
@@ -341,6 +340,7 @@
     socialStyle.classList.toggle('social-style--networks', group === socialStylePreviews);
     socialStyle.classList.toggle('social-style--switch', group === socialStyleSwitchPresets);
     socialStyle.classList.toggle('social-style--grouped', group === socialStyleGroupedPresets);
+    socialStyle.classList.toggle('social-style--single-color', group === socialStyleGroupedPresets && hasWidgetAppearance() && styleScenario === 'mixed');
     socialStyle.classList.toggle('social-style--color-modes', group.classList.contains('social-style__mode-menu'));
   }
 
@@ -831,8 +831,9 @@
 
   const colorFields = socialColorForm.elements;
   const colorReset = socialColor.querySelector('.pe__reset');
-  const defaultSocialColor = getComputedStyle(sel).getPropertyValue('--page-accent').trim();
-  const colorPresets = [defaultSocialColor, '#656c87', '#000000', '#999999', '#8991a9', '#2562aa', '#5a49ab', '#cc3d00', '#c2140a', '#298e3c'];
+  const defaultSocialColor = getComputedStyle(sel).getPropertyValue('--social-default-color').trim();
+  const pageAccent = getComputedStyle(sel).getPropertyValue('--page-accent').trim();
+  const colorPresets = [pageAccent, defaultSocialColor, '#000000', '#999999', '#8991a9', '#2562aa', '#5a49ab', '#cc3d00', '#c2140a', '#298e3c'];
 
   function socialColorValue(color) {
     if (!color) return '';
@@ -870,7 +871,7 @@
       const preset = matchStyleOption(socialStyleGroupedPresets, draftStyle, branded)
         ?? matchStyleOption(socialStyleSwitchPresets, draftStyle);
       const label = preset?.dataset.shortLabel ?? draftStyle.getAttribute('aria-label');
-      socialAppearanceCaption.textContent = hasCommonAppearanceWindow() && label === 'Без фона' ? 'Цветные иконки' : label;
+      socialAppearanceCaption.textContent = label;
     } else {
       socialAppearanceCaption.textContent = branded ? 'Брендированное' : 'Свое';
     }
@@ -1683,6 +1684,10 @@
       } else {
         socialAppearance.prepend(socialAppearanceSpacing);
         socialAppearanceSpacing.prepend(socialLayoutLabel, socialLayoutStyle);
+        if (appearanceScenario === 'flexbe') {
+          socialLayoutStyle.append(socialCompactStyleToggle, socialColorToggle);
+          socialLayoutStyle.classList.add('social-settings__style--compact');
+        }
         socialAppearanceSpacing.append(...socialContentRow);
         socialSettingsLayout.prepend(...directionControls, ...socialAppearanceGapRow);
       }
@@ -1708,6 +1713,8 @@
     $('socialListTitle').textContent = generalSettingsTitle();
     socialWidgetDimensions.before(socialSettingsLayout);
     $('socialItemLinkRow').after(socialLayoutLabel, socialLayoutStyle, socialAppearanceToggle, ...directionControls, ...socialContentRow);
+    socialLayoutStyle.classList.remove('social-settings__style--compact');
+    if (appearanceScenario === 'flexbe') placeCompactAppearanceControls(false);
     socialAppearance.prepend(socialAppearanceSpacing);
     socialAppearanceSpacing.append(...socialAppearanceGapRow);
     socialLayoutLabel.textContent = hasInlineDirection() ? 'Направление' : 'Оформление';
@@ -2006,7 +2013,7 @@
       return;
     }
     sel.dataset.context = socialListContext.value;
-    socialItems.replaceChildren(...listDraft.map(({ button, value, hidden, newTab, name, manual }) => {
+    const buttons = listDraft.map(({ button, value, hidden, newTab, name, manual }) => {
       button.dataset.link = value.trim();
       button.dataset.newTab = String(Boolean(newTab));
       if (manual) button.dataset.manual = 'true';
@@ -2017,7 +2024,11 @@
       button.hidden = hidden;
       applyItemPresentation(button);
       return button;
-    }));
+    });
+    if (buttons.length !== socialItems.children.length ||
+        buttons.some((button, index) => button !== socialItems.children[index])) {
+      socialItems.replaceChildren(...buttons);
+    }
     if (socialListContext.value) contextWidgetItems = [...socialItems.children];
     removedItem = draftRemovedItem;
     savedWidgetItems = null;
@@ -2060,12 +2071,19 @@
     positionItemToolbar();
   }
 
-  socialItems.addEventListener('click', ({ target }) => {
+  socialItems.addEventListener('click', ({ target, detail }) => {
     const item = target.closest('.social-item');
     if (!hasInPlaceEditing() || !item) return;
+    if (detail > 1 && item === selectedSocialItem) return;
     closeSocialList(false);
     showItemToolbar(item);
     socialItemGeneralToggle.focus({ preventScroll: true });
+  });
+  socialItems.addEventListener('dblclick', ({ target }) => {
+    const item = target.closest('.social-item');
+    if (!hasInPlaceEditing() || !item || item !== selectedSocialItem) return;
+    if (!socialList.hidden && activeListTrigger === socialItemGeneralToggle) return;
+    openSocialList({ currentTarget: socialItemGeneralToggle });
   });
   socialItemToolbar.addEventListener('click', (event) => {
     const button = event.target.closest('[data-item-command]');
@@ -2229,9 +2247,10 @@
     }
     const insideSize = !socialSize.hidden && socialSize.contains(event.target);
     const insideDrillIn = sizeDrilledIn() && insideSize;
+    const selectsItem = hasInPlaceEditing() && socialItems.contains(event.target) && event.target.closest('.social-item');
     if (!socialList.hidden && !socialList.contains(event.target) && !activeListTrigger.contains(event.target) &&
         !socialAdd.contains(event.target) && !insideColor && !insideStyle && !insideDrillIn &&
-        !socialItemToolbar.contains(event.target)) {
+        !socialItemToolbar.contains(event.target) && !selectsItem) {
       closeSocialList(false);
     }
     if (!socialSize.hidden && !socialSize.contains(event.target) && !activeSizeTrigger.contains(event.target)) {
@@ -2347,8 +2366,11 @@
 
   function updateDirectionVisibility() {
     const commonWindow = hasCommonAppearanceWindow();
-    directionControls[0].hidden = !commonWindow;
-    socialDirectionControl.hidden = !commonWindow && !hasInlineDirection();
+    const compact = appearanceScenario === 'flexbe';
+    directionControls[0].hidden = !commonWindow && !compact;
+    socialDirectionControl.hidden = !commonWindow && !hasInlineDirection() && !compact;
+    if (compact) $('socialCompactSize').before(...directionControls);
+    else socialContentRow[0].before(...directionControls);
   }
 
   function placeCompactAppearanceControls(itemPanel) {
@@ -2429,11 +2451,6 @@
       }
     } else if (target.name === 'socialAppearanceScenario') {
       setAppearanceScenario(target.value);
-    } else if (target.name === 'socialBrandGradient') {
-      document.documentElement.dataset.socialBrandGradient = target.value;
-    } else if (target.name === 'socialStyleButton') {
-      socialStyleToggle.dataset.styleButton = target.value;
-      renderStyleToolbarPreview();
     } else if (target.name === 'socialStyleScenario') {
       styleScenario = target.value;
       if (!socialStyle.hidden && hasWidgetAppearance() &&
