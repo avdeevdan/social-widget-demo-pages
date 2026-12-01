@@ -1742,7 +1742,6 @@
         socialAppearance.prepend(socialAppearanceSpacing);
         socialAppearanceSpacing.prepend(socialLayoutLabel, socialLayoutStyle);
         if (appearanceScenario === 'flexbe') {
-          socialLayoutStyle.append(socialCompactStyleToggle, socialColorToggle);
           socialLayoutStyle.classList.add('social-settings__style--compact');
         }
         socialAppearanceSpacing.append(...socialContentRow);

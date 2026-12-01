@@ -465,6 +465,11 @@ body.is-resizing{cursor:ew-resize;user-select:none}
   align-items: center;
   gap: var(--offset-offset_s);
 }
+.social-list[data-appearance-scenario="flexbe"] #socialAppearance .social-settings__compact-style {
+  display: flex;
+  align-items: center;
+  gap: var(--offset-offset_s);
+}
 .social-list[data-appearance-scenario="flexbe"] #socialAppearance .social-settings__style--compact #socialColorModeToggle { display: none; }
 .social-list[data-appearance-scenario="flexbe"] #socialGeneralFields > #socialSettingsLayout .social-settings__compact-size {
   display: contents;
