@@ -1088,7 +1088,7 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
 }
 .social-style--networks { width: 220px; padding-top: 8px; }
 .social-style--switch, .social-style--grouped { width: 328px; }
-.social-style--switch { padding-top: 8px; }
+.social-style:is(.social-style--switch, .social-style--single-color) { padding-top: 8px; }
 .social-style__switch-header {
   display: flex;
   align-items: center;
@@ -1098,6 +1098,13 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+.social-style__single-color-header { display: none; }
+.social-style--single-color .social-style__single-color-header {
+  display: flex; align-items: center; gap: var(--offset-offset_m);
+  height: 28px; margin: 0 12px var(--offset-offset_s);
+  color: var(--text-label_text-color); text-transform: uppercase; letter-spacing: 0.06em;
+}
+.social-style__single-color-header > span:first-child { line-height: 20px; }
 .social-style__switch-header #socialStyleSwitchTitle,
 .social-style__switch .tumbler__caption { line-height: 20px; }
 .social-style__switch.tumbler {
@@ -1122,9 +1129,10 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
 .social-style__switch-swatch--brand {
   background: var(--social-brand-swatch-gradient);
 }
-#socialStyleCustomSwatch { cursor: pointer; transition: transform 120ms ease; }
+#socialStyleCustomSwatch, #socialStyleSingleColorSwatch { cursor: pointer; transition: transform 120ms ease; }
 label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: scale(1.2); }
-#socialStyleCustomSwatch:focus-visible { outline: 2px solid var(--text-link_text-color); outline-offset: 2px; }
+#socialStyleSingleColorSwatch:hover { transform: scale(1.2); }
+#socialStyleCustomSwatch:focus-visible, #socialStyleSingleColorSwatch:focus-visible { outline: 2px solid var(--text-link_text-color); outline-offset: 2px; }
 .social-style__option.social-style__tile {
   display: flex;
   justify-content: center;

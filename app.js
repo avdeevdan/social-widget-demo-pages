@@ -40,6 +40,7 @@
   const socialStyleSwitchPresets = $('socialStyleSwitchPresets');
   const socialStyleBrandSwitch = $('socialStyleBrandSwitch');
   const socialStyleCustomSwatch = $('socialStyleCustomSwatch');
+  const socialStyleSingleColorSwatch = $('socialStyleSingleColorSwatch');
   const socialStyleGroupedPresets = $('socialStyleGroupedPresets');
   const socialStyleColorModes = $('socialStyleColorModes');
   const socialStyleContentModes = $('socialStyleContentModes');
@@ -889,9 +890,10 @@
   function positionSocialColor() {
     if (socialColor.hidden) return;
     const bounds = constructor.getBoundingClientRect();
-    const anchor = activeColorTrigger === socialStyleCustomSwatch ? styleSwatchAnchor : activeColorTrigger.getBoundingClientRect();
+    const styleSwatch = activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch;
+    const anchor = styleSwatch ? styleSwatchAnchor : activeColorTrigger.getBoundingClientRect();
     const offset = 4;
-    if (activeColorTrigger === socialStyleCustomSwatch) {
+    if (styleSwatch) {
       const current = socialColor.querySelector('.social-color__current').getBoundingClientRect();
       const panel = socialColor.getBoundingClientRect();
       const left = anchor.left + anchor.width / 2 - (current.left - panel.left) - current.width / 2 - bounds.left;
@@ -929,7 +931,7 @@
     }
     socialColor.hidden = true;
     setPopupTrigger(activeColorTrigger, false);
-    if (restoreFocus) (activeColorTrigger === socialStyleCustomSwatch ? socialStyleToggle : activeColorTrigger).focus({ preventScroll: true });
+    if (restoreFocus) (activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch ? activeStyleTrigger : activeColorTrigger).focus({ preventScroll: true });
     activeColorTrigger = socialColorToggle;
   }
 
@@ -988,7 +990,7 @@
       return;
     }
     const toolbar = activeColorTrigger === socialToolbarColorToggle || activeColorTrigger === itemToolbarColor ||
-      (activeColorTrigger === socialStyleCustomSwatch && activeStyleTrigger === socialStyleToggle);
+      ((activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch) && activeStyleTrigger === socialStyleToggle);
     if (hasWidgetAppearance()) {
       const branded = color?.hex === null;
       draftItemColorMode = branded ? 'brand' : 'custom';
@@ -1031,12 +1033,13 @@
       return;
     }
     closeSocialColor(false);
-    if (trigger === socialStyleCustomSwatch) styleSwatchAnchor = trigger.getBoundingClientRect();
-    if (trigger !== socialStyleCustomSwatch) closeSocialStyle(false);
+    const styleSwatch = trigger === socialStyleCustomSwatch || trigger === socialStyleSingleColorSwatch;
+    if (styleSwatch) styleSwatchAnchor = trigger.getBoundingClientRect();
+    if (!styleSwatch) closeSocialStyle(false);
     closeSocialAdd(false);
     closeSocialSize(false);
     const fromToolbar = trigger === socialToolbarColorToggle || trigger === itemToolbarColor ||
-      (trigger === socialStyleCustomSwatch && activeStyleTrigger === socialStyleToggle);
+      (styleSwatch && activeStyleTrigger === socialStyleToggle);
     if (fromToolbar) closeSocialList(false);
     activeColorTrigger = trigger;
     const property = trigger.dataset.shapePicker;
@@ -1073,6 +1076,16 @@
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
     activateCustomStyleSwatch();
+  });
+  socialStyleSingleColorSwatch.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    openSocialColor({ currentTarget: socialStyleSingleColorSwatch });
+  });
+  socialStyleSingleColorSwatch.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    openSocialColor({ currentTarget: socialStyleSingleColorSwatch });
   });
   socialColorToggle.addEventListener('click', openSocialColor);
   for (const trigger of socialShapeForm.querySelectorAll('.social-shape__swatch')) {
