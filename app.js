@@ -997,6 +997,10 @@
       sel.dataset.colorMode = draftItemColorMode;
       updateColorModeControls();
       renderWidgetStyle(toolbar ? appliedStyle : draftStyle);
+      if (activeColorTrigger === socialStyleCustomSwatch && !socialStyle.hidden) {
+        socialStyleSwitchPresets.querySelector(`[name="socialStylePreviewColor"][value="${draftItemColorMode}"]`).checked = true;
+        renderSwitchedStylePreviews(toolbar ? appliedStyle : draftStyle);
+      }
     }
     if (toolbar) itemColor = color;
     else draftItemColor = color;

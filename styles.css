@@ -1088,15 +1088,18 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
 }
 .social-style--networks { width: 220px; padding-top: 8px; }
 .social-style--switch, .social-style--grouped { width: 328px; }
+.social-style--switch { padding-top: 8px; }
 .social-style__switch-header {
   display: flex;
   align-items: center;
   gap: var(--offset-offset_m);
-  margin: 2px 12px var(--offset-offset_s);
+  margin: 0 12px var(--offset-offset_s);
   color: var(--text-label_text-color);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+.social-style__switch-header #socialStyleSwitchTitle,
+.social-style__switch .tumbler__caption { line-height: 20px; }
 .social-style__switch.tumbler {
   --tb-h: 28px;
   --tb-pad: var(--offset-offset_2xs);
