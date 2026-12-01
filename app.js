@@ -39,6 +39,7 @@
   const socialStylePreviews = $('socialStylePreviews');
   const socialStyleSwitchPresets = $('socialStyleSwitchPresets');
   const socialStyleBrandSwitch = $('socialStyleBrandSwitch');
+  const socialStyleCustomSwatch = $('socialStyleCustomSwatch');
   const socialStyleGroupedPresets = $('socialStyleGroupedPresets');
   const socialStyleColorModes = $('socialStyleColorModes');
   const socialStyleContentModes = $('socialStyleContentModes');
@@ -132,6 +133,7 @@
   let draggedListEntry = null;
   let activeSizeTrigger = socialSizeToggle;
   let activeColorTrigger = socialColorToggle;
+  let styleSwatchAnchor;
   let activeStyleTrigger = socialStyleToggle;
   let previousButtonStyle = null;
   const itemSizes = ['m', 'xl', '5xl'];
@@ -388,7 +390,7 @@
     if (styleScenario === 'switch') {
       socialStyleSwitchPresets.querySelector(`[value="${colorMode}"]`).checked = true;
       showStyleMenu(socialStyleSwitchPresets);
-      renderSwitchedStylePreviews(style, colorMode);
+      renderSwitchedStylePreviews(style);
     } else {
       showStyleMenu(socialStyleGroupedPresets);
       renderSocialStylePreviews(socialStyleGroupedPresets, false, 'icon');
@@ -396,11 +398,10 @@
     }
   }
 
-  function renderSwitchedStylePreviews(style, colorMode) {
+  function renderSwitchedStylePreviews(style) {
     const branded = socialStyleBrandSwitch.checked;
     renderSocialStylePreviews(socialStyleSwitchPresets, branded, 'icon');
-    markSocialStyle(socialStyleSwitchPresets, branded === (colorMode === 'brand')
-      ? matchStyleOption(socialStyleSwitchPresets, style) : null);
+    markSocialStyle(socialStyleSwitchPresets, matchStyleOption(socialStyleSwitchPresets, style));
   }
 
   function styleOptionColorMode(option) {
@@ -411,7 +412,15 @@
 
   socialStyleSwitchPresets.addEventListener('change', () => {
     const toolbar = activeStyleTrigger === socialStyleToggle;
-    renderSwitchedStylePreviews(toolbar ? appliedStyle : draftStyle, toolbar ? itemColorMode : draftItemColorMode);
+    const colorMode = socialStyleBrandSwitch.checked ? 'brand' : 'custom';
+    sel.dataset.colorMode = colorMode;
+    if (toolbar) itemColorMode = colorMode;
+    else {
+      draftItemColorMode = colorMode;
+      updateColorModeControls();
+    }
+    renderWidgetStyle(toolbar ? appliedStyle : draftStyle);
+    renderSwitchedStylePreviews(toolbar ? appliedStyle : draftStyle);
     positionSocialStyle();
   });
 
@@ -880,8 +889,17 @@
   function positionSocialColor() {
     if (socialColor.hidden) return;
     const bounds = constructor.getBoundingClientRect();
-    const anchor = activeColorTrigger.getBoundingClientRect();
+    const anchor = activeColorTrigger === socialStyleCustomSwatch ? styleSwatchAnchor : activeColorTrigger.getBoundingClientRect();
     const offset = 4;
+    if (activeColorTrigger === socialStyleCustomSwatch) {
+      const current = socialColor.querySelector('.social-color__current').getBoundingClientRect();
+      const panel = socialColor.getBoundingClientRect();
+      const left = anchor.left + anchor.width / 2 - (current.left - panel.left) - current.width / 2 - bounds.left;
+      const top = anchor.top + anchor.height / 2 - (current.top - panel.top) - current.height / 2 - bounds.top;
+      socialColor.style.left = Math.max(0, Math.min(left, constructor.clientWidth - socialColor.offsetWidth)) + 'px';
+      socialColor.style.top = Math.max(0, Math.min(top, constructor.clientHeight - socialColor.offsetHeight)) + 'px';
+      return;
+    }
     if (activeColorTrigger === itemToolbarColor) {
       positionItemPopup(socialColor);
       return;
@@ -911,7 +929,7 @@
     }
     socialColor.hidden = true;
     setPopupTrigger(activeColorTrigger, false);
-    if (restoreFocus) activeColorTrigger.focus({ preventScroll: true });
+    if (restoreFocus) (activeColorTrigger === socialStyleCustomSwatch ? socialStyleToggle : activeColorTrigger).focus({ preventScroll: true });
     activeColorTrigger = socialColorToggle;
   }
 
@@ -969,7 +987,8 @@
       if (restoreFocus && restoreBorderFocus) socialShapeForm.querySelector('.social-shape__swatch[data-shape-picker="border"]').focus({ preventScroll: true });
       return;
     }
-    const toolbar = activeColorTrigger === socialToolbarColorToggle || activeColorTrigger === itemToolbarColor;
+    const toolbar = activeColorTrigger === socialToolbarColorToggle || activeColorTrigger === itemToolbarColor ||
+      (activeColorTrigger === socialStyleCustomSwatch && activeStyleTrigger === socialStyleToggle);
     if (hasWidgetAppearance()) {
       const branded = color?.hex === null;
       draftItemColorMode = branded ? 'brand' : 'custom';
@@ -1008,10 +1027,12 @@
       return;
     }
     closeSocialColor(false);
-    closeSocialStyle(false);
+    if (trigger === socialStyleCustomSwatch) styleSwatchAnchor = trigger.getBoundingClientRect();
+    if (trigger !== socialStyleCustomSwatch) closeSocialStyle(false);
     closeSocialAdd(false);
     closeSocialSize(false);
-    const fromToolbar = trigger === socialToolbarColorToggle || trigger === itemToolbarColor;
+    const fromToolbar = trigger === socialToolbarColorToggle || trigger === itemToolbarColor ||
+      (trigger === socialStyleCustomSwatch && activeStyleTrigger === socialStyleToggle);
     if (fromToolbar) closeSocialList(false);
     activeColorTrigger = trigger;
     const property = trigger.dataset.shapePicker;
@@ -1030,6 +1051,25 @@
     (colorFields.hex.disabled ? colorFields.opacity : colorFields.hex).focus({ preventScroll: true });
   }
   socialToolbarColorToggle.addEventListener('click', openSocialColor);
+  function activateCustomStyleSwatch() {
+    const customMode = socialStyleSwitchPresets.querySelector('[name="socialStylePreviewColor"][value="custom"]');
+    if (!customMode.checked) {
+      customMode.checked = true;
+      customMode.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    openSocialColor({ currentTarget: socialStyleCustomSwatch });
+  }
+  socialStyleCustomSwatch.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    activateCustomStyleSwatch();
+  });
+  socialStyleCustomSwatch.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    activateCustomStyleSwatch();
+  });
   socialColorToggle.addEventListener('click', openSocialColor);
   for (const trigger of socialShapeForm.querySelectorAll('.social-shape__swatch')) {
     trigger.addEventListener('click', openSocialColor);
@@ -2239,7 +2279,7 @@
     const insideColor = !socialColor.hidden && socialColor.contains(event.target);
     if (!insideColor && !activeColorTrigger.contains(event.target)) closeSocialColor();
     const insideStyle = !socialStyle.hidden && socialStyle.contains(event.target);
-    if (!insideStyle && !activeStyleTrigger.contains(event.target)) {
+    if (!insideStyle && !insideColor && !activeStyleTrigger.contains(event.target)) {
       closeSocialStyle(false);
     }
     if (!socialAdd.hidden && !socialAdd.contains(event.target) && !socialListAdd.contains(event.target)) {

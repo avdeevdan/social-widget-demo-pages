@@ -1119,6 +1119,9 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
 .social-style__switch-swatch--brand {
   background: var(--social-brand-swatch-gradient);
 }
+#socialStyleCustomSwatch { cursor: pointer; transition: transform 120ms ease; }
+label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: scale(1.2); }
+#socialStyleCustomSwatch:focus-visible { outline: 2px solid var(--text-link_text-color); outline-offset: 2px; }
 .social-style__option.social-style__tile {
   display: flex;
   justify-content: center;
