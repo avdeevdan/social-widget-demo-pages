@@ -606,6 +606,26 @@
     return activeSizeTrigger === socialItemSizeToggle || activeSizeTrigger === socialWidgetSizeToggle;
   }
 
+  function measureGeneralSettingsHeight() {
+    const classes = socialList.className;
+    const visibility = socialList.style.visibility;
+    const fieldsHidden = socialGeneralFields.hidden;
+    const linkRow = $('socialItemLinkRow');
+    const linkHidden = linkRow.hidden;
+    socialList.style.visibility = 'hidden';
+    socialList.classList.remove('social-list--networks', 'social-list--item', 'social-list--style-only');
+    socialList.hidden = false;
+    socialGeneralFields.hidden = false;
+    linkRow.hidden = true;
+    const height = socialList.offsetHeight;
+    linkRow.hidden = linkHidden;
+    socialGeneralFields.hidden = fieldsHidden;
+    socialList.hidden = true;
+    socialList.className = classes;
+    socialList.style.visibility = visibility;
+    return height;
+  }
+
   function positionSocialSize() {
     if (socialSize.hidden) return;
     if (activeSizeTrigger === itemToolbarSize) {
@@ -623,6 +643,10 @@
     }
     const toolbar = activeSizeTrigger.closest('.wg__toolbar').getBoundingClientRect();
     socialSize.style.left = sidePopupLeft(socialSize, toolbar, 6) + 'px';
+    if (appearanceScenario === 'flexbe') {
+      socialSize.style.top = fitPopupTop(socialSize, toolbar.top - bounds.top - 2, measureGeneralSettingsHeight()) + 'px';
+      return;
+    }
     socialSize.style.top = fitPopupTop(socialSize, sel.getBoundingClientRect().top - bounds.top, widgetSizePopupHeight) + 'px';
   }
 
