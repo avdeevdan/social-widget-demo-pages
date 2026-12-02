@@ -1648,7 +1648,7 @@
     activeShapeTrigger = trigger;
     const allButtons = trigger === socialItemSizeToggle;
     if (allButtons) {
-      socialShapeSettings.append(sizeDimensions);
+      shapeChips.before(sizeDimensions);
       resetButtonDimensions();
     }
     socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = false;
