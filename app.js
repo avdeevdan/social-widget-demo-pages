@@ -134,7 +134,6 @@
   let draggedListEntry = null;
   let activeSizeTrigger = socialSizeToggle;
   let activeColorTrigger = socialColorToggle;
-  let styleSwatchAnchor;
   let activeStyleTrigger = socialStyleToggle;
   let previousButtonStyle = null;
   const itemSizes = ['m', 'xl', '5xl'];
@@ -147,6 +146,7 @@
   let draftItemShapes = null;
   let shapeState = 'rest';
   let shapeEntry;
+  let activeShapeTrigger = socialItemShapeToggle;
   const shapeStates = ['rest', 'hover', 'active'];
   const shapeCorners = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'];
   const shapeSides = ['top', 'right', 'bottom', 'left'];
@@ -169,7 +169,7 @@
   }
 
   function hasInPlaceEditing() {
-    return appearanceScenario === 'in-place' || appearanceScenario === 'flexbe';
+    return appearanceScenario === 'in-place';
   }
 
   function hasAdvancedStyle() {
@@ -177,7 +177,7 @@
   }
 
   function hasWidgetAppearance() {
-    return hasInPlaceEditing() || hasCommonAppearanceWindow();
+    return hasInPlaceEditing() || hasCommonAppearanceWindow() || appearanceScenario === 'flexbe';
   }
 
   function editingWidgetAppearance() {
@@ -394,8 +394,10 @@
       renderSwitchedStylePreviews(style);
     } else {
       showStyleMenu(socialStyleGroupedPresets);
-      renderSocialStylePreviews(socialStyleGroupedPresets, false, 'icon');
-      markSocialStyle(socialStyleGroupedPresets, matchStyleOption(socialStyleGroupedPresets, style, colorMode === 'brand'));
+      const branded = colorMode === 'brand';
+      socialStyleSingleColorSwatch.classList.toggle('social-style__switch-swatch--brand', branded);
+      renderSocialStylePreviews(socialStyleGroupedPresets, branded, 'icon');
+      markSocialStyle(socialStyleGroupedPresets, matchStyleOption(socialStyleGroupedPresets, style, false));
     }
   }
 
@@ -406,6 +408,9 @@
   }
 
   function styleOptionColorMode(option) {
+    if (socialStyle.classList.contains('social-style--single-color') && socialStyleGroupedPresets.contains(option)) {
+      return sel.dataset.colorMode;
+    }
     const branded = socialStyleSwitchPresets.contains(option)
       ? socialStyleBrandSwitch.checked : styleClasses(option).includes('social-button--brand');
     return branded ? 'brand' : 'custom';
@@ -430,6 +435,7 @@
   }
 
   function applyItemPresentation(item, option = displayedStyle) {
+    item.inert = appearanceScenario === 'flexbe';
     if (!item.querySelector('.social-item__selection')) {
       const selection = document.createElement('span');
       selection.className = 'social-item__selection';
@@ -645,6 +651,9 @@
   };
   const itemLayoutProperties = ['width', 'height', ...Object.values(spacingProperties).flat()];
   const sizeFields = socialSizeForm.elements;
+  const sizeDimensions = socialSizeForm.querySelector('.social-size__dimensions');
+  const sizeAxes = ['width', 'height'];
+  const sizeDimensionFields = Object.fromEntries([...sizeDimensions.querySelectorAll('input, select')].map((field) => [field.name, field]));
   const sizeReset = socialSize.querySelector('.pe__reset');
   const spacingToggles = Array.from(socialSizeForm.querySelectorAll('[data-spacing]'));
   let initialSize = new Map();
@@ -700,15 +709,7 @@
     const computed = target ? getComputedStyle(target) : null;
     const layout = activeSizeTrigger === itemToolbarSize ? itemLayouts.get(itemLayoutKey(appliedStyle))
       : itemSettings ? draftItemLayouts.get(itemLayoutKey(draftStyle)) : null;
-    sizeFields.width.value = target?.offsetWidth ?? (parseFloat(layout?.width) || itemSizePixels[draftItemSize]);
-    sizeFields.height.value = target?.offsetHeight ?? (parseFloat(layout?.height) || itemSizePixels[draftItemSize]);
-    for (const axis of ['width', 'height']) {
-      const value = target?.style[axis] || layout?.[axis];
-      const mode = value === '100%' ? 'fill' : value ? 'px' : 'auto';
-      sizeFields[axis + 'Mode'].value = mode;
-      sizeFields[axis + 'Mode'].querySelector('[value="fill"]').disabled = itemSettings;
-      sizeFields[axis].closest('.pe__dim').classList.toggle('pe__dim--auto', mode !== 'px');
-    }
+    resetSizeDimensions(target, layout, itemSettings);
     for (const [field, [start, end]] of Object.entries(spacingProperties)) {
       const first = String(parseFloat(computed?.[start] ?? layout?.[start]) || 0);
       const second = String(parseFloat(computed?.[end] ?? layout?.[end]) || 0);
@@ -718,7 +719,32 @@
       [start, end, field].forEach((name) => sizeFields[name].setCustomValidity(''));
     }
     initialSize = new Map(new FormData(socialSizeForm));
+    for (const axis of sizeAxes) initialSize.set(axis + 'Mode', sizeDimensionFields[axis + 'Mode'].value);
     sizeReset.disabled = true;
+  }
+
+  function resetSizeDimensions(target, layout, itemSettings) {
+    for (const axis of sizeAxes) {
+      const field = sizeDimensionFields[axis];
+      field.value = (axis === 'width' ? target?.offsetWidth : target?.offsetHeight)
+        ?? (parseFloat(layout?.[axis]) || itemSizePixels[draftItemSize]);
+      const value = target?.style[axis] || layout?.[axis];
+      const mode = value === '100%' ? 'fill' : value ? 'px' : 'auto';
+      const modeField = sizeDimensionFields[axis + 'Mode'];
+      modeField.disabled = sizeDimensions.parentElement === socialSizeForm;
+      modeField.querySelector('[value="fill"]').disabled = itemSettings;
+      modeField.value = mode;
+      field.closest('.pe__dim').classList.toggle('pe__dim--auto', mode !== 'px');
+    }
+  }
+
+  function readSizeDimensions(layout, initial) {
+    for (const axis of sizeAxes) {
+      const mode = sizeDimensionFields[axis + 'Mode'].value;
+      const value = sizeDimensionFields[axis].value;
+      if (mode === initial.get(axis + 'Mode') && value === initial.get(axis)) continue;
+      layout[axis] = mode === 'fill' ? '100%' : mode === 'px' ? value + 'px' : '';
+    }
   }
 
   function itemSizeTarget() {
@@ -767,7 +793,10 @@
     sizeFields.width.focus({ preventScroll: true });
   }
   socialSizeToggle.addEventListener('click', openSocialSize);
-  socialItemSizeToggle.addEventListener('click', openSocialSize);
+  socialItemSizeToggle.addEventListener('click', (event) => {
+    if (usesFlexbeButtonSettings()) openSocialShape(event);
+    else openSocialSize(event);
+  });
   socialWidgetSizeToggle.addEventListener('click', openSocialSize);
   socialSize.querySelector('.pe__back').addEventListener('click', () => {
     if (sizeDrilledIn()) {
@@ -782,11 +811,13 @@
   sizeReset.addEventListener('click', resetSocialSize);
   socialSizeForm.addEventListener('input', ({ target }) => {
     target.setCustomValidity('');
-    if (target.name === 'width' || target.name === 'height') sizeFields[target.name + 'Mode'].value = 'px';
-    for (const axis of ['width', 'height']) {
-      sizeFields[axis].closest('.pe__dim').classList.toggle('pe__dim--auto', sizeFields[axis + 'Mode'].value !== 'px');
-    }
     sizeReset.disabled = false;
+  });
+  sizeDimensions.addEventListener('input', ({ target }) => {
+    if (sizeAxes.includes(target.name)) sizeDimensionFields[target.name + 'Mode'].value = 'px';
+    for (const axis of sizeAxes) {
+      sizeDimensionFields[axis].closest('.pe__dim').classList.toggle('pe__dim--auto', sizeDimensionFields[axis + 'Mode'].value !== 'px');
+    }
   });
   socialSizeForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -824,12 +855,7 @@
       layout[properties[0]] = first + 'px';
       layout[properties[1]] = second + 'px';
     }
-    for (const axis of ['width', 'height']) {
-      const mode = sizeFields[axis + 'Mode'].value;
-      if (mode !== initialSize.get(axis + 'Mode') || sizeFields[axis].value !== initialSize.get(axis)) {
-        layout[axis] = mode === 'fill' ? '100%' : mode === 'px' ? sizeFields[axis].value + 'px' : '';
-      }
-    }
+    readSizeDimensions(layout, initialSize);
     if (key) {
       layouts.set(key, layout);
       renderWidgetStyle(style);
@@ -856,7 +882,9 @@
   }
 
   function renderItemColor(color) {
-    constructor.style.setProperty('--brand-opacity', (color?.opacity ?? 100) + '%');
+    const opacity = (color?.opacity ?? 100) + '%';
+    constructor.style.setProperty('--brand-opacity', opacity);
+    socialStyle.style.setProperty('--brand-opacity', opacity);
     const value = socialColorValue(color);
     for (const element of [sel, ...buttonStylePreviews, socialStyle]) {
       element.style.setProperty('--social-item-color', value);
@@ -891,15 +919,20 @@
     if (socialColor.hidden) return;
     const bounds = constructor.getBoundingClientRect();
     const styleSwatch = activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch;
-    const anchor = styleSwatch ? styleSwatchAnchor : activeColorTrigger.getBoundingClientRect();
+    const anchor = activeColorTrigger.getBoundingClientRect();
     const offset = 4;
     if (styleSwatch) {
       const current = socialColor.querySelector('.social-color__current').getBoundingClientRect();
       const panel = socialColor.getBoundingClientRect();
-      const left = anchor.left + anchor.width / 2 - (current.left - panel.left) - current.width / 2 - bounds.left;
-      const top = anchor.top + anchor.height / 2 - (current.top - panel.top) - current.height / 2 - bounds.top;
-      socialColor.style.left = Math.max(0, Math.min(left, constructor.clientWidth - socialColor.offsetWidth)) + 'px';
-      socialColor.style.top = Math.max(0, Math.min(top, constructor.clientHeight - socialColor.offsetHeight)) + 'px';
+      const left = anchor.left + anchor.width / 2 - (current.left - panel.left) - current.width / 2;
+      const top = anchor.top + anchor.height / 2 - (current.top - panel.top) - current.height / 2;
+      if (socialColor.parentElement === document.body) {
+        socialColor.style.left = window.scrollX + Math.max(4, Math.min(left, window.innerWidth - panel.width - 4)) + 'px';
+        socialColor.style.top = window.scrollY + Math.max(4, Math.min(top, window.innerHeight - panel.height - 4)) + 'px';
+        return;
+      }
+      socialColor.style.left = Math.max(0, Math.min(left - bounds.left, constructor.clientWidth - socialColor.offsetWidth)) + 'px';
+      socialColor.style.top = Math.max(0, Math.min(top - bounds.top, constructor.clientHeight - socialColor.offsetHeight)) + 'px';
       return;
     }
     if (activeColorTrigger === itemToolbarColor) {
@@ -930,6 +963,7 @@
       return;
     }
     socialColor.hidden = true;
+    if (socialColor.parentElement !== constructor) constructor.append(socialColor);
     setPopupTrigger(activeColorTrigger, false);
     if (restoreFocus) (activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch ? activeStyleTrigger : activeColorTrigger).focus({ preventScroll: true });
     activeColorTrigger = socialColorToggle;
@@ -989,8 +1023,9 @@
       if (restoreFocus && restoreBorderFocus) socialShapeForm.querySelector('.social-shape__swatch[data-shape-picker="border"]').focus({ preventScroll: true });
       return;
     }
+    const styleSwatch = activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch;
     const toolbar = activeColorTrigger === socialToolbarColorToggle || activeColorTrigger === itemToolbarColor ||
-      ((activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch) && activeStyleTrigger === socialStyleToggle);
+      (styleSwatch && activeStyleTrigger === socialStyleToggle);
     if (hasWidgetAppearance()) {
       const branded = color?.hex === null;
       draftItemColorMode = branded ? 'brand' : 'custom';
@@ -999,9 +1034,8 @@
       sel.dataset.colorMode = draftItemColorMode;
       updateColorModeControls();
       renderWidgetStyle(toolbar ? appliedStyle : draftStyle);
-      if (activeColorTrigger === socialStyleCustomSwatch && !socialStyle.hidden) {
-        socialStyleSwitchPresets.querySelector(`[name="socialStylePreviewColor"][value="${draftItemColorMode}"]`).checked = true;
-        renderSwitchedStylePreviews(toolbar ? appliedStyle : draftStyle);
+      if (styleSwatch && !socialStyle.hidden) {
+        renderAppearanceStyleMenu(toolbar ? appliedStyle : draftStyle, draftItemColorMode);
       }
     }
     if (toolbar) itemColor = color;
@@ -1034,7 +1068,6 @@
     }
     closeSocialColor(false);
     const styleSwatch = trigger === socialStyleCustomSwatch || trigger === socialStyleSingleColorSwatch;
-    if (styleSwatch) styleSwatchAnchor = trigger.getBoundingClientRect();
     if (!styleSwatch) closeSocialStyle(false);
     closeSocialAdd(false);
     closeSocialSize(false);
@@ -1052,6 +1085,7 @@
     $('socialColorBrand').hidden = !brandAvailable;
     updateSocialColorFields(activeColor, brandAvailable && sel.dataset.colorMode === 'brand');
     initialSocialColor = readSocialColorFields();
+    if (styleSwatch && socialStyle.parentElement === document.body) document.body.append(socialColor);
     socialColor.hidden = false;
     setPopupTrigger(trigger, true);
     positionSocialColor();
@@ -1077,16 +1111,7 @@
     event.preventDefault();
     activateCustomStyleSwatch();
   });
-  socialStyleSingleColorSwatch.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    openSocialColor({ currentTarget: socialStyleSingleColorSwatch });
-  });
-  socialStyleSingleColorSwatch.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    openSocialColor({ currentTarget: socialStyleSingleColorSwatch });
-  });
+  socialStyleSingleColorSwatch.addEventListener('click', openSocialColor);
   socialColorToggle.addEventListener('click', openSocialColor);
   for (const trigger of socialShapeForm.querySelectorAll('.social-shape__swatch')) {
     trigger.addEventListener('click', openSocialColor);
@@ -1592,9 +1617,21 @@
     }
   }
 
-  function openSocialShape() {
+  function resetButtonDimensions() {
+    resetSizeDimensions(itemSizeTarget(), draftItemLayouts.get(itemLayoutKey(draftStyle)), true);
+    initialSize = new Map(Object.entries(sizeDimensionFields).map(([name, field]) => [name, field.value]));
+  }
+
+  function openSocialShape({ currentTarget: trigger }) {
     closeSocialStyle(false);
     closeSocialColor();
+    activeShapeTrigger = trigger;
+    const allButtons = trigger === socialItemSizeToggle;
+    if (allButtons) {
+      socialShapeSettings.append(sizeDimensions);
+      resetButtonDimensions();
+      socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = false;
+    }
     resetGeometryControls();
     socialShapeSettings.dataset.colorMode = draftItemColorMode;
     shapeEntry = draftItemShapes.get(itemLayoutKey(draftStyle));
@@ -1603,7 +1640,7 @@
     socialShapeSettings.hidden = false;
     socialListBack.hidden = false;
     $('socialListTitle').textContent = 'Кнопка';
-    setPopupTrigger(socialItemShapeToggle, true);
+    setPopupTrigger(trigger, true);
     positionConstructorPopup(socialList, activeListTrigger);
     socialListBack.focus({ preventScroll: true });
   }
@@ -1632,6 +1669,22 @@
 
   function closeSocialShape(restoreFocus) {
     if (socialShapeSettings.hidden) return;
+    if (activeShapeTrigger === socialItemSizeToggle) {
+      const valid = sizeDimensionFields.width.checkValidity() && sizeDimensionFields.height.checkValidity();
+      if (!valid && restoreFocus) {
+        sizeDimensions.querySelector(':invalid').reportValidity();
+        return;
+      }
+      if (valid) {
+        const key = itemLayoutKey(draftStyle);
+        const layout = { ...draftItemLayouts.get(key) };
+        readSizeDimensions(layout, initialSize);
+        draftItemLayouts.set(key, layout);
+        renderWidgetStyle(draftStyle);
+      }
+      socialSizeForm.prepend(sizeDimensions);
+      socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = true;
+    }
     if (activeColorTrigger.dataset.shapePicker) closeSocialColor(false);
     socialShapeSettings.hidden = true;
     socialListBody.hidden = false;
@@ -1639,11 +1692,12 @@
     $('socialListTitle').textContent = generalSettingsTitle();
     delete socialItems.dataset.shapePreview;
     for (const item of socialItems.children) item.classList.remove('is-hover', 'is-active');
-    setPopupTrigger(socialItemShapeToggle, false);
+    setPopupTrigger(activeShapeTrigger, false);
     if (restoreFocus) {
       positionConstructorPopup(socialList, activeListTrigger);
-      socialItemShapeToggle.focus({ preventScroll: true });
+      activeShapeTrigger.focus({ preventScroll: true });
     }
+    activeShapeTrigger = socialItemShapeToggle;
   }
 
   function editShapeFields(changes) {
@@ -2035,8 +2089,9 @@
       renderShapeFields();
     } else if (!socialShapeSettings.hidden) {
       draftItemShapes.set(itemLayoutKey(draftStyle), shapeEntry);
-      renderShapeFields();
       renderWidgetStyle(draftStyle);
+      renderShapeFields();
+      if (activeShapeTrigger === socialItemSizeToggle) resetButtonDimensions();
     } else {
       if (activeListTrigger !== socialListToggle) resetSocialGeneral();
       if (activeListTrigger === socialItemGeneralToggle) resetItemLink();
@@ -2429,16 +2484,26 @@
     else socialContentRow[0].before(...directionControls);
   }
 
+  function usesFlexbeButtonSettings() {
+    return appearanceScenario === 'flexbe' && activeListTrigger !== socialItemGeneralToggle;
+  }
+
   function placeCompactAppearanceControls(itemPanel) {
     const compact = appearanceScenario === 'flexbe' && !itemPanel;
     const colorContainer = compact ? $('socialCompactStyle') : socialItemColorControls;
     const sizeContainer = compact ? $('socialCompactSize') : $('socialItemSettings');
     if (socialColorToggle.parentElement !== colorContainer) colorContainer.append(socialColorToggle);
     if (socialItemSizeRow[0].parentElement !== sizeContainer) sizeContainer.append(...socialItemSizeRow);
+    socialItemSizeRow[0].textContent = compact ? 'Кнопка' : 'Размер';
+    socialItemSizeToggle.setAttribute('aria-label', compact ? 'Оформление кнопок' : 'Настройка размера');
+    socialItemSizeToggle.setAttribute('aria-controls', compact ? 'socialShapeSettings' : 'socialSize');
+    if (compact) socialItemSizeToggle.removeAttribute('aria-haspopup');
+    else socialItemSizeToggle.setAttribute('aria-haspopup', 'dialog');
   }
 
   function setAppearanceScenario(scenario) {
     if (!socialAppearance.hidden) closeSocialAppearance(false);
+    if (activeShapeTrigger === socialItemSizeToggle) closeSocialShape(false);
     if (!socialList.hidden && activeListTrigger === socialItemGeneralToggle) closeSocialList(false);
     if (sizeDrilledIn()) closeSocialSize(false);
     showItemToolbar(null);

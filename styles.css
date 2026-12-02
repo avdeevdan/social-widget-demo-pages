@@ -337,7 +337,7 @@ body.is-resizing{cursor:ew-resize;user-select:none}
   align-items: center;
   height: var(--inline_height-inline_height_m);
 }
-.social-size .social-size__dimensions,
+.social-size__dimensions,
 .social-size__spacing {
   display: grid; grid-template-columns: max-content 130px; align-items: center; gap: 8px;
 }
@@ -386,7 +386,8 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .social-size__axis { display: block; flex: none; color: var(--icon-label_icon-color); }
 .social-size .pe__dim-value { appearance: textfield; }
 .social-size .pe__dim-value::-webkit-inner-spin-button { appearance: none; }
-.social-size .pe__dim-unit { appearance: none; cursor: pointer; text-align: right; }
+.social-size__dimensions .pe__dim-unit { appearance: none; cursor: pointer; text-align: right; }
+.social-size__dimensions .pe__dim-unit:disabled { cursor: default; opacity: 1; }
 .social-list--style-only #socialListBody > .pe__card { display: none; }
 .social-list:is([data-appearance-scenario="appearance-window"], [data-appearance-scenario="flexbe"]):not(.social-list--networks, .social-list--item) #socialListBody > .pe__card { display: none; }
 .social-list:not(.social-list--networks) > .pe__head { cursor: grab; touch-action: none; }
@@ -642,6 +643,7 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
 }
 .social-appearance__swatch { cursor: default; }
 .social-shape.pe__body { gap: 0; }
+#socialShapeSettings > .social-size__dimensions { margin-top: var(--offset-offset_2xs); }
 #socialShapeForm { display: grid; gap: var(--offset-offset_2xs); }
 .social-shape__states {
   display: flex; flex: 0 0 32px; align-items: flex-end; justify-content: space-between;
@@ -862,6 +864,7 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
               0 0 calc(var(--blur-shadow-blur_a) / 2) var(--color-shadow-color_a);
 }
 .social-color.pe .pe__head { height: 56px; padding-left: var(--offset-offset_l); }
+body > .social-color.pe { z-index: 105; }
 .social-color .pe__name {
   font-size: var(--font-font-size-font-size_2xl);
   font-weight: var(--font-font-weight-regular);
@@ -1206,13 +1209,13 @@ label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: s
 }
 
 .social-button--brand { --social-brand-color: var(--network-color); }
-.has-brand-picker .social-button--brand {
+:is(.has-brand-picker, .social-style--single-color, .social-style--switch) .social-button--brand {
   --social-brand-color: color-mix(in srgb, var(--network-color, var(--social-default-color)) var(--brand-opacity, 100%), transparent);
 }
 .has-brand-picker #socialItemColorModeToggle, #socialColorBrand[hidden] { display: none; }
 .social-color__links:has(#socialColorBrand:not([hidden])) { display: flex; justify-content: flex-start; gap: 12px; }
 .has-brand-picker:has(#socialSlot[data-color-mode="brand"]) :is(.tb__sw, #socialColorToggle),
-.has-brand-picker #socialColor[data-brand="true"] .social-color__current {
+#socialColor[data-brand="true"] .social-color__current {
   background: var(--social-brand-swatch-gradient);
 }
-.has-brand-picker #socialColor[data-brand='true'] .social-color__current { opacity: var(--preview-opacity, 1); }
+#socialColor[data-brand="true"] .social-color__current { opacity: var(--preview-opacity, 1); }
