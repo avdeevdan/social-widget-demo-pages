@@ -99,6 +99,8 @@
   const socialItemLink = $('socialItemLink');
   const socialShapeSettings = $('socialShapeSettings');
   const socialShapeForm = $('socialShapeForm');
+  const shapeChips = socialShapeSettings.querySelector('.social-shape__chips');
+  const openedShapeProperties = new Set();
   const socialWidgetSizeToggle = $('socialWidgetSizeToggle');
   const socialColorForm = $('socialColorForm');
   const socialListRows = $('socialListRows');
@@ -1019,7 +1021,9 @@
       const restoreBorderFocus = activeColorTrigger.dataset.borderEnabled === 'true';
       closeSocialColor(restoreFocus && !restoreBorderFocus, false);
       editShapeFields(changes);
+      openedShapeProperties.delete(property);
       renderShapeFields();
+      if (!socialShapeSettings.hidden) positionConstructorPopup(socialList, activeListTrigger);
       if (restoreFocus && restoreBorderFocus) socialShapeForm.querySelector('.social-shape__swatch[data-shape-picker="border"]').focus({ preventScroll: true });
       return;
     }
@@ -1543,7 +1547,7 @@
       background: readShapeHex(!widget && sample.classList.contains('btn--square') && !values.background
         ? getComputedStyle(sample, '::before').backgroundColor
         : css.backgroundColor),
-      shadow: readShapeHex(css.boxShadow.match(/rgba?\([^)]+\)/g)?.at(-1) ?? ''),
+      shadow: readShapeHex(css.boxShadow.match(/(?:rgba?|color)\([^)]+\)/g)?.at(-1) ?? ''),
       family: css.fontFamily.split(',')[0].trim().replace(/["']/g, ''),
       fontSize: parseFloat(css.fontSize),
       iconSize: parseFloat(icon.width),
@@ -1585,13 +1589,29 @@
       button.setAttribute('aria-pressed', String(button.dataset.shapeState === shapeState));
     }
     renderShapeGeometry(borderEnabled, values.stroke || 'solid');
+    const populated = {
+      radius: corners.some((value) => value > 0),
+      border: borderEnabled,
+      background: Boolean(values.background || defaults.background),
+      shadow: Boolean(values.shadow || defaults.shadow),
+    };
+    for (const chip of shapeChips.children) {
+      const { shapeChip: property } = chip.dataset;
+      const colorHidden = draftItemColorMode === 'brand' && (property === 'background' || property === 'shadow');
+      const optional = !widget && !colorHidden && !populated[property] && !openedShapeProperties.has(property);
+      socialShapeForm.querySelector(`[data-shape-property="${property}"]`).hidden = optional;
+      chip.hidden = !optional;
+    }
+    shapeChips.hidden = [...shapeChips.children].every((chip) => chip.hidden);
   }
 
   function readShapeHex(color) {
     if (/^#[0-9a-f]{6}$/i.test(color)) return color;
     const rgb = color.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)\s*(?:,\s*([\d.]+))?\)$/);
-    if (!rgb || Number(rgb[4]) === 0) return undefined;
-    return '#' + rgb.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, '0')).join('');
+    const srgb = color.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/);
+    const channels = rgb ?? srgb;
+    if (!channels || Number(channels[4]) === 0) return undefined;
+    return '#' + channels.slice(1, 4).map((part) => Math.round(Number(part) * (srgb ? 255 : 1)).toString(16).padStart(2, '0')).join('');
   }
 
   function renderShapeGeometry(borderEnabled, stroke) {
@@ -1630,8 +1650,8 @@
     if (allButtons) {
       socialShapeSettings.append(sizeDimensions);
       resetButtonDimensions();
-      socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = false;
     }
+    socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = false;
     resetGeometryControls();
     socialShapeSettings.dataset.colorMode = draftItemColorMode;
     shapeEntry = draftItemShapes.get(itemLayoutKey(draftStyle));
@@ -1647,6 +1667,7 @@
 
   function resetGeometryControls() {
     shapeState = 'rest';
+    openedShapeProperties.clear();
     $('shapeStrokeMenu').hidden = true;
     for (const control of socialShapeForm.querySelectorAll('.social-shape__expand, .social-shape__line-button')) {
       control.setAttribute('aria-expanded', 'false');
@@ -1683,9 +1704,9 @@
         renderWidgetStyle(draftStyle);
       }
       socialSizeForm.prepend(sizeDimensions);
-      socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = true;
     }
     if (activeColorTrigger.dataset.shapePicker) closeSocialColor(false);
+    socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = true;
     socialShapeSettings.hidden = true;
     socialListBody.hidden = false;
     socialListBack.hidden = true;
@@ -1726,8 +1747,10 @@
     line.setAttribute('aria-expanded', String(!menu.hidden));
     if (tab) {
       shapeState = tab.dataset.shapeState;
+      openedShapeProperties.clear();
       renderShapeFields();
     } else if (clear) {
+      openedShapeProperties.delete(clear.dataset.clear);
       editShapeFields({ [clear.dataset.clear]: undefined });
       renderShapeFields();
     } else if (expand) {
@@ -1739,6 +1762,7 @@
         openSocialColor({ currentTarget: borderToggle });
         return;
       }
+      openedShapeProperties.delete('border');
       editShapeFields(borderToggle.dataset.borderEnabled === 'true'
         ? { borderEnabled: true, borderWidth: '1', borderSides: undefined }
         : { borderEnabled: false, border: '', borderWidth: undefined, borderSides: undefined, stroke: undefined });
@@ -1747,9 +1771,21 @@
       editShapeFields({ borderEnabled: true, stroke: stroke.dataset.stroke, borderWidth: socialShapeForm.elements.borderWidth.value || '1' });
       renderShapeFields();
     }
+    if (!socialShapeSettings.hidden) positionConstructorPopup(socialList, activeListTrigger);
   }
   socialShapeForm.addEventListener('click', handleShapeClick);
   socialShapeSettings.querySelector('.social-shape__states').addEventListener('click', handleShapeClick);
+  shapeChips.addEventListener('click', ({ target }) => {
+    const chip = target.closest('[data-shape-chip]');
+    if (!chip) return;
+    const { shapeChip: property } = chip.dataset;
+    openedShapeProperties.add(property);
+    renderShapeFields();
+    positionConstructorPopup(socialList, activeListTrigger);
+    const row = socialShapeForm.querySelector(`[data-shape-property="${property}"]`);
+    if (property === 'radius') socialShapeForm.elements.radius.focus({ preventScroll: true });
+    else row.querySelector('button').focus({ preventScroll: true });
+  });
   socialShapeForm.addEventListener('input', ({ target }) => {
     if (!target.name || !target.validity.valid) return;
     const fields = socialShapeForm.elements;
@@ -1773,6 +1809,10 @@
   });
   socialShapeForm.addEventListener('submit', (event) => event.preventDefault());
   socialShapeForm.addEventListener('change', ({ target }) => {
+    if (target.name === 'radius' || shapeCorners.includes(target.name)) {
+      openedShapeProperties.delete('radius');
+      renderShapeFields();
+    }
     if (target.name === 'borderWidth' || shapeSides.includes(target.name)) renderShapeFields();
   });
 
@@ -2088,6 +2128,7 @@
       applyWidgetAppearance();
       renderShapeFields();
     } else if (!socialShapeSettings.hidden) {
+      openedShapeProperties.clear();
       draftItemShapes.set(itemLayoutKey(draftStyle), shapeEntry);
       renderWidgetStyle(draftStyle);
       renderShapeFields();

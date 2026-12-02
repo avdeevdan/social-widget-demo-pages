@@ -478,8 +478,9 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .social-settings__compact-size > .pe__label { grid-column: 1; }
 .social-settings__compact-size > .social-settings__size { grid-column: 2 / -1; }
 .social-appearance__chips { display: none; }
-.social-list--widget-appearance .social-appearance__chips { display: flex; }
-.social-appearance__chips span {
+.social-list--widget-appearance .social-appearance__chips:not([hidden]),
+.social-shape__chips:not([hidden]) { display: flex; }
+.social-appearance__chips :is(span, button):not([hidden]) {
   display: inline-flex;
   align-items: center;
   min-height: var(--inline_height-inline_height_l);
@@ -488,6 +489,7 @@ body.is-resizing{cursor:ew-resize;user-select:none}
   background: var(--background-background-color);
   color: var(--text-label_text-color);
 }
+.social-shape__chips button:hover { background: var(--background-hover_background-color); }
 .social-settings__content-controls:not([hidden]) { display: flex; align-items: center; gap: var(--offset-offset_s); }
 #socialIconPositionToggle {
   display: none;
@@ -645,6 +647,8 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
 .social-shape.pe__body { gap: 0; }
 #socialShapeSettings > .social-size__dimensions { margin-top: var(--offset-offset_2xs); }
 #socialShapeForm { display: grid; gap: var(--offset-offset_2xs); }
+.social-shape__optional-card:not(:has(> :not([hidden]))),
+.social-shape__optional-card > [hidden] { display: none; }
 .social-shape__states {
   display: flex; flex: 0 0 32px; align-items: flex-end; justify-content: space-between;
   height: 32px; gap: 8px; padding: 0 12px;
