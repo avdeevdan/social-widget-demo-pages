@@ -420,7 +420,8 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .social-list--inline-direction :is(#socialSettingsLayout > .social-settings__style, #socialAppearanceToggle),
 .social-list[data-appearance-scenario="advanced-v2"].social-list--style-only #socialWidgetDimensions { display: none; }
 :is(.social-list--inline-direction, .social-list--widget-appearance):has([name="socialContent"][value="icon"]:checked) [data-requires-content="text"],
-:is(.social-list--inline-direction, .social-list--widget-appearance):has([name="socialContent"][value="name"]:checked) [data-requires-content="icon"] {
+:is(.social-list--inline-direction, .social-list--widget-appearance):has([name="socialContent"][value="name"]:checked) [data-requires-content="icon"],
+.social-list:has([name="socialContent"]:checked:not([value="caption"])) [data-requires-content="caption"] {
   display: none;
 }
 .social-list--widget-appearance:not(.social-list--item) #socialLayoutLabel {
@@ -480,6 +481,7 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .social-appearance__chips { display: none; }
 .social-list--widget-appearance .social-appearance__chips:not([hidden]),
 .social-shape__chips:not([hidden]) { display: flex; }
+.social-shape__chips { padding-block-start: var(--offset-offset_s); }
 .social-appearance__chips :is(span, button):not([hidden]) {
   display: inline-flex;
   align-items: center;

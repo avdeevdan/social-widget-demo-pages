@@ -1871,7 +1871,7 @@
     socialAppearanceToggle.hidden = false;
     updateDirectionVisibility();
     socialAppearanceSpacing.hidden = true;
-    socialShapeSettings.append(socialShapeForm);
+    shapeChips.before(socialShapeForm);
     socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = true;
     socialAppearance.hidden = true;
     socialListBack.hidden = true;
