@@ -135,7 +135,7 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .foot__addr .stk{align-items:center;gap:6px;font-size:14px;line-height:28px;color:#000}
 .foot__phones{flex:none;width:156px;padding:61px 0 0 24px;color:#000}
 .foot__phones .stk{line-height:28px}
-.foot__cc{flex:none;width:288px;align-self:flex-start;margin-top:-1px;gap:12px;padding:48px 0 8px}   /* верхний отступ выравнивает соцсети по нижней строке телефонов */
+.foot__cc{flex:none;width:288px;align-self:flex-start;margin-top:-1px;gap:22px;padding:48px 0 8px}   /* верхний отступ выравнивает соцсети по нижней строке телефонов */
 .foot__cc > .foot__apps{margin-left:-1px}
 .foot__apps{border:0;gap:16px;color:#555a66;font-size:14px;line-height:19.3px}
 .foot__social{flex:none;align-self:flex-start}
@@ -183,7 +183,7 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .foot__review.w::after{inset:-2px}
 
 /* ---------- Выбранный виджет «Соцсети»: .wg.is-active + тулбар .tb--style-success и кружки .wg__plus из ui-kit ---------- */
-.foot__social.wg{max-width:100%;padding:10px}
+.foot__social.wg{max-width:100%;padding:0}
 .foot__social .tb__btn[hidden]{display:none}
 #socialListToggle { padding-right: calc(var(--offset-offset_2xs) + 4px); }
 #socialStyleToggle:has(.social-toolbar-style__preview:not(:empty)) {
