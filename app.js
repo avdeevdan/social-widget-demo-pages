@@ -2494,7 +2494,7 @@
     const sizeContainer = compact ? $('socialCompactSize') : $('socialItemSettings');
     if (socialColorToggle.parentElement !== colorContainer) colorContainer.append(socialColorToggle);
     if (socialItemSizeRow[0].parentElement !== sizeContainer) sizeContainer.append(...socialItemSizeRow);
-    socialItemSizeRow[0].textContent = compact ? 'Кнопка' : 'Размер';
+    socialItemSizeRow[0].textContent = compact ? 'Пункты' : 'Размер';
     socialItemSizeToggle.setAttribute('aria-label', compact ? 'Оформление кнопок' : 'Настройка размера');
     socialItemSizeToggle.setAttribute('aria-controls', compact ? 'socialShapeSettings' : 'socialSize');
     if (compact) socialItemSizeToggle.removeAttribute('aria-haspopup');
