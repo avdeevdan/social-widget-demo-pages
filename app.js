@@ -2598,9 +2598,9 @@
       if (!socialList.hidden && activeListTrigger !== socialItemGeneralToggle) renderSocialList();
       if (!socialAdd.hidden && socialListAdd.hidden) closeSocialAdd(false);
     }
-    const first = scenarioPanelTop.querySelector('[name="socialAppearanceScenario"]');
-    first.checked = true;
-    setAppearanceScenario(first.value);
+    const defaultScenario = scenarioPanelTop.querySelector('[name="socialAppearanceScenario"][checked]');
+    defaultScenario.checked = true;
+    setAppearanceScenario(defaultScenario.value);
   });
   frame.panel.addEventListener('change', ({ target }) => {
     if (target.name === 'socialItemScenario') {
