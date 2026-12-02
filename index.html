@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/widget/widget.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/property-editor/property-editor.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/input/input.css">
-<link rel="stylesheet" href="styles.css?v=130">
+<link rel="stylesheet" href="styles.css?v=134">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -229,6 +229,10 @@
                                 <input class="social-size__side--bottom" name="marginBottom" inputmode="decimal" aria-label="Внешний отступ снизу">
                               </div>
                               <button type="button" class="social-size__space-toggle" data-spacing="margin" aria-expanded="false" aria-controls="socialMarginSides" aria-label="Внешние отступы по сторонам">&#xEBCE;</button>
+                            </div>
+                            <div class="social-size__spacing social-size__gap" hidden>
+                              <label class="pe__label" for="socialWidgetSizeGap">Между</label>
+                              <label class="pe__num"><img src="assets/social-settings/item-gap.svg" alt="" width="12" height="12"><input class="pe__num-value" id="socialWidgetSizeGap" name="gap" type="number" min="0" step="any" required disabled></label>
                             </div>
                           </div>
                         </form>
@@ -674,22 +678,15 @@
     <section aria-labelledby="socialAppearanceScenariosTitle">
       <h2 class="df-group" id="socialAppearanceScenariosTitle">Настройка оформления</h2>
       <div class="df-options" role="radiogroup" aria-labelledby="socialAppearanceScenariosTitle">
-        <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="in-place"><span>Настройка по месту</span></label>
-        <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="appearance-window"><span>Общее окно оформления</span></label>
         <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="flexbe" checked><span>Почти как у Flexbe</span></label>
-      </div>
-    </section>
-    <section aria-labelledby="socialStyleScenariosTitle">
-      <h2 class="df-group" id="socialStyleScenariosTitle">Окно выбора стиля</h2>
-      <div class="df-options" role="radiogroup" aria-labelledby="socialStyleScenariosTitle">
-        <label class="social-scenarios__option"><input type="radio" name="socialStyleScenario" value="mixed" checked><span>Стили одного цвета</span></label>
-        <label class="social-scenarios__option"><input type="radio" name="socialStyleScenario" value="switch"><span>С переключателем</span></label>
       </div>
     </section>
   </div>
   <details class="df-card df-card--scen social-scenarios" id="socialScenarioArchive">
     <summary class="df-group" id="socialArchiveScenariosTitle">Архив сценариев</summary>
     <div class="df-options" role="group" aria-labelledby="socialArchiveScenariosTitle">
+      <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="in-place"><span>Настройка по месту</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="appearance-window"><span>Общее окно оформления</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialItemScenario" value="hide-with-context"><span>По контексту: список скрыт</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialItemScenario" value="always-add"><span>Всегда можно добавлять сеть</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="advanced"><span>Расширенная настройка V1</span></label>
@@ -697,11 +694,18 @@
       <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="grouped"><span>Простая настройка</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="mixed"><span>Брендированные и монохром вместе</span></label>
     </div>
+    <section aria-labelledby="socialStyleScenariosTitle">
+      <h2 class="df-group" id="socialStyleScenariosTitle">Окно выбора стиля</h2>
+      <div class="df-options" role="radiogroup" aria-labelledby="socialStyleScenariosTitle">
+        <label class="social-scenarios__option"><input type="radio" name="socialStyleScenario" value="mixed" checked><span>Стили одного цвета</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialStyleScenario" value="switch"><span>С переключателем</span></label>
+      </div>
+    </section>
   </details>
 </template>
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=123"></script>
+<script src="app.js?v=127"></script>
 </body>
 </html>
