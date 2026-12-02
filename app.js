@@ -782,7 +782,8 @@
     if (drilledIn) socialList.style.visibility = 'hidden';
     else closeSocialList(false);
     activeSizeTrigger = trigger;
-    const showWidgetGap = trigger === socialWidgetSizeToggle && appearanceScenario === 'flexbe';
+    const showWidgetGap = appearanceScenario === 'flexbe' &&
+      (trigger === socialWidgetSizeToggle || trigger === socialSizeToggle);
     widgetGapField.closest('.social-size__gap').hidden = !showWidgetGap;
     widgetGapField.disabled = !showWidgetGap;
     if (trigger === itemToolbarSize) {
