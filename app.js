@@ -66,6 +66,7 @@
   const socialAppearanceToggle = $('socialAppearanceToggle');
   const socialAppearanceSpacing = $('socialAppearanceSpacing');
   const widgetAppearanceChips = socialAppearance.querySelector('.social-appearance__chips');
+  const widgetProperties = $('socialWidgetProperties');
   const socialAppearanceGap = $('socialAppearanceGap');
   const socialAppearanceGapRow = [...socialAppearanceSpacing.children];
   const socialColor = $('socialColor');
@@ -128,12 +129,13 @@
   let widgetShape = {};
   let initialWidgetAppearance;
   let initialWidgetGap;
+  let initialWidgetShape;
   let listDraft = [];
   let removedItem = null;
   let draftRemovedItem = null;
   let savedWidgetItems = null;
   let activeListTrigger = socialListToggle;
-  let pinnedListPosition = null;
+  let pinnedListLeft = null;
   let settingsTop = Infinity;
   let draggedListEntry = null;
   let activeSizeTrigger = socialSizeToggle;
@@ -150,6 +152,7 @@
   let draftItemShapes = null;
   let shapeState = 'rest';
   let shapeEntry;
+  let shapeLayoutEntry;
   let activeShapeTrigger = socialItemShapeToggle;
   const shapeStates = ['rest', 'hover', 'active'];
   const shapeCorners = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'];
@@ -439,7 +442,7 @@
   }
 
   function applyItemPresentation(item, option = displayedStyle) {
-    item.inert = appearanceScenario === 'flexbe';
+    item.tabIndex = appearanceScenario === 'flexbe' ? -1 : 0;
     if (!item.querySelector('.social-item__selection')) {
       const selection = document.createElement('span');
       selection.className = 'social-item__selection';
@@ -458,7 +461,7 @@
     for (const state of shapeStates) {
       const values = shape?.[state] ?? {};
       const radius = values.radiusCorners?.map((value) => value + 'px').join(' ')
-        ?? (values.radius !== undefined && values.radius !== '' ? values.radius + 'px' : '');
+        ?? (values.radius !== undefined && values.radius !== '' ? (values.radius ?? 0) + 'px' : '');
       const border = values.borderEnabled;
       const borderWidths = border === undefined ? '' : shapeBorderWidths(values, 1).map((value) => value + 'px').join(' ');
       item.style.setProperty(`--shape-${state}-radius`, radius);
@@ -466,12 +469,23 @@
       item.style.setProperty(`--shape-${state}-stroke`, border === undefined ? '' : values.stroke || 'solid');
       item.style.setProperty(`--shape-${state}-presetBorder`, border === undefined ? '' : 'transparent');
       for (const [name, unit] of Object.entries(shapeProperties)) {
-        const value = sel.dataset.colorMode === 'brand' && shapeColorProperties.has(name) ? undefined : values[name];
+        const colorProperty = shapeColorProperties.has(name);
+        const inherited = colorProperty && state !== 'rest' && values[name] === undefined;
+        const value = sel.dataset.colorMode === 'brand' && colorProperty ? undefined :
+          inherited ? shape?.rest?.[name] : values[name];
         const color = typeof value === 'object' && value ? socialColorValue(value) : value;
-        const cssValue = name === 'shadow' && color ? '0 2px 6px ' + color : color;
+        let cssValue = color;
+        if (color && inherited) {
+          const tone = `oklch(from ${color} clamp(0, calc((.30 - l) * 1000), 1) 0 0 / alpha)`;
+          cssValue = `color-mix(in srgb, ${color} 87.5%, ${tone})`;
+          if (state === 'active') cssValue = `color-mix(in srgb, ${cssValue} 80%, transparent)`;
+        }
+        if (name === 'background' && value === null) cssValue = 'transparent';
+        if (name === 'shadow') cssValue = value === null ? '0 0 transparent' : cssValue && '0 2px 6px ' + cssValue;
         item.style.setProperty(`--shape-${state}-${name}`, cssValue ? cssValue + unit : '');
       }
-      const contrast = sel.dataset.colorMode !== 'brand' ? shapeFillContrast(values.background) : '';
+      const background = values.background === undefined ? shape?.rest?.background : values.background;
+      const contrast = sel.dataset.colorMode !== 'brand' ? shapeFillContrast(background) : '';
       item.style.setProperty(`--shape-${state}-fillContrast`, contrast);
       item.style.setProperty(`--shape-${state}-weight`, values.bold === undefined ? '' : values.bold ? '700' : '400');
       item.style.setProperty(`--shape-${state}-italic`, values.italic === undefined ? '' : values.italic ? 'italic' : 'normal');
@@ -571,15 +585,15 @@
       const itemPanel = trigger === socialItemGeneralToggle;
       const anchor = (itemPanel ? selectedSocialItem : sel).getBoundingClientRect();
       const toolbar = itemPanel ? anchor : trigger.closest('.wg__toolbar').getBoundingClientRect();
-      const left = pinnedListPosition?.left ?? (itemPanel
+      const left = pinnedListLeft ?? (itemPanel
         ? Math.min(anchor.right - bounds.left + gap, constructor.clientWidth - popup.offsetWidth - gap)
         : sidePopupLeft(popup, toolbar, 6));
-      const anchorTop = pinnedListPosition?.top ?? toolbar.top - bounds.top - (itemPanel ? 0 : 2);
-      const top = fitPopupTop(popup, trigger === socialListToggle ? anchorTop - 10 : anchorTop);
-      if (trigger !== socialListToggle) settingsTop = Math.min(settingsTop, top);
-      const finalTop = pinnedListPosition ? top : Math.min(top, settingsTop);
+      const anchorTop = toolbar.top - bounds.top - (itemPanel ? 0 : 2);
+      const finalTop = trigger === socialListToggle
+        ? fitPopupTop(popup, anchorTop - 10)
+        : sizeDrilledIn() ? settingsTop : fitSettingsTop(popup, anchorTop);
       const itemToolbar = socialItemToolbar.getBoundingClientRect();
-      const overlapsToolbar = itemPanel && !pinnedListPosition &&
+      const overlapsToolbar = itemPanel && pinnedListLeft === null &&
         finalTop + bounds.top < itemToolbar.bottom && finalTop + bounds.top + popup.offsetHeight > itemToolbar.top &&
         left + bounds.left < itemToolbar.right && left + bounds.left + popup.offsetWidth > itemToolbar.left;
       popup.style.left = (overlapsToolbar ? sidePopupLeft(popup, itemToolbar) : Math.max(gap, left)) + 'px';
@@ -629,25 +643,30 @@
   function positionSocialSize() {
     if (socialSize.hidden) return;
     if (activeSizeTrigger === itemToolbarSize) {
-      positionItemPopup(socialSize, itemSizePopupHeight);
+      positionItemPopup(socialSize);
       return;
     }
     const bounds = constructor.getBoundingClientRect();
     if (sizeDrilledIn()) {
-      const panel = socialList.getBoundingClientRect();
-      socialSize.style.left = panel.left - bounds.left + 'px';
-      const top = panel.top - bounds.top;
-      socialSize.style.top = (activeSizeTrigger === socialWidgetSizeToggle
-        ? top : fitPopupTop(socialSize, top, widgetSizePopupHeight)) + 'px';
+      socialSize.style.left = socialList.style.left;
+      socialSize.style.top = fitSettingsTop(socialSize) + 'px';
+      socialList.style.top = socialSize.style.top;
       return;
     }
     const toolbar = activeSizeTrigger.closest('.wg__toolbar').getBoundingClientRect();
     socialSize.style.left = sidePopupLeft(socialSize, toolbar, 6) + 'px';
     if (appearanceScenario === 'flexbe') {
-      socialSize.style.top = fitPopupTop(socialSize, toolbar.top - bounds.top - 2, measureGeneralSettingsHeight()) + 'px';
+      const anchorTop = Number.isFinite(settingsTop) ? settingsTop
+        : fitPopupTop(socialSize, toolbar.top - bounds.top - 2, measureGeneralSettingsHeight());
+      socialSize.style.top = fitSettingsTop(socialSize, anchorTop) + 'px';
       return;
     }
-    socialSize.style.top = fitPopupTop(socialSize, sel.getBoundingClientRect().top - bounds.top, widgetSizePopupHeight) + 'px';
+    socialSize.style.top = fitSettingsTop(socialSize, sel.getBoundingClientRect().top - bounds.top) + 'px';
+  }
+
+  function fitSettingsTop(popup, anchorTop = settingsTop) {
+    settingsTop = fitPopupTop(popup, Number.isFinite(settingsTop) ? settingsTop : anchorTop);
+    return settingsTop;
   }
 
   function fitPopupTop(popup, top, height = popup.offsetHeight) {
@@ -662,10 +681,11 @@
     return left >= 8 ? left : right <= limit ? right : Math.max(8, Math.min(left, limit));
   }
 
-  function positionItemPopup(popup, height = popup.offsetHeight) {
+  function positionItemPopup(popup) {
     const bounds = constructor.getBoundingClientRect();
     const item = selectedSocialItem.getBoundingClientRect();
-    const top = fitPopupTop(popup, item.top - bounds.top, height);
+    const anchorTop = item.top - bounds.top;
+    const top = popup === socialSize ? fitSettingsTop(popup, anchorTop) : fitPopupTop(popup, anchorTop);
     const toolbar = socialItemToolbar.getBoundingClientRect();
     const anchor = top + bounds.top < toolbar.bottom ? toolbar : item;
     popup.style.left = sidePopupLeft(popup, anchor) + 'px';
@@ -687,23 +707,14 @@
   const sizeReset = socialSize.querySelector('.pe__reset');
   const spacingToggles = Array.from(socialSizeForm.querySelectorAll('[data-spacing]'));
   let initialSize = new Map();
-  let itemSizePopupHeight;
-  let widgetSizePopupHeight;
 
-  function measureExpandedSizePopup() {
-    const groups = spacingToggles.map((toggle) => $(toggle.getAttribute('aria-controls')));
-    const collapsed = groups.filter((group) => group.hidden);
-    for (const group of collapsed) {
-      group.hidden = false;
-      group.previousElementSibling.hidden = true;
-    }
-    const height = socialSize.offsetHeight;
-    for (const group of collapsed) {
-      group.hidden = true;
-      group.previousElementSibling.hidden = false;
-    }
-    return height;
-  }
+  // Changing a tab, preset or expanding an editor can change the panel's height.
+  const settingsResize = new ResizeObserver(() => {
+    positionConstructorPopup(socialList, activeListTrigger);
+    positionSocialSize();
+  });
+  settingsResize.observe(socialList);
+  settingsResize.observe(socialSize);
 
   function readSpacingPair(value) {
     const [first, ...rest] = value.trim().split(/\s*\/\s*/);
@@ -762,7 +773,7 @@
       const value = target?.style[axis] || layout?.[axis];
       const mode = value === '100%' ? 'fill' : value ? 'px' : 'auto';
       const modeField = sizeDimensionFields[axis + 'Mode'];
-      modeField.disabled = true;
+      modeField.disabled = sizeDimensions.parentElement === socialSizeForm;
       modeField.querySelector('[value="fill"]').disabled = itemSettings;
       modeField.value = mode;
       field.closest('.pe__dim').classList.toggle('pe__dim--auto', mode !== 'px');
@@ -785,12 +796,15 @@
 
   function closeSocialSize(restoreFocus, save = true) {
     if (socialSize.hidden) return;
+    const drilledIn = sizeDrilledIn();
     if (save && socialSizeForm.checkValidity()) saveSocialSize(false);
     socialSize.hidden = true;
     setPopupTrigger(activeSizeTrigger, false);
     socialList.style.visibility = '';
     if (restoreFocus) activeSizeTrigger.focus({ preventScroll: true });
     activeSizeTrigger = socialSizeToggle;
+    if (drilledIn) positionConstructorPopup(socialList, activeListTrigger);
+    else settingsTop = Infinity;
   }
 
   function openSocialSize({ currentTarget: trigger }) {
@@ -819,10 +833,6 @@
     resetSocialSize();
     socialSize.classList.toggle('is-drilled-in', drilledIn);
     socialSize.hidden = false;
-    if (trigger === itemToolbarSize) {
-      itemSizePopupHeight = measureExpandedSizePopup();
-    }
-    widgetSizePopupHeight = trigger === socialItemSizeToggle ? undefined : measureExpandedSizePopup();
     setPopupTrigger(trigger, true);
     positionSocialSize();
     sizeFields.width.focus({ preventScroll: true });
@@ -957,6 +967,12 @@
     const styleSwatch = activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch;
     const anchor = activeColorTrigger.getBoundingClientRect();
     const offset = 4;
+    if (activeColorTrigger.dataset.widgetColor) {
+      const bottom = Math.min(bounds.bottom, document.documentElement.clientHeight);
+      socialColor.style.left = anchor.left - bounds.left + 'px';
+      socialColor.style.top = Math.min(anchor.top, bottom - socialColor.offsetHeight) - bounds.top + 'px';
+      return;
+    }
     if (styleSwatch) {
       const current = socialColor.querySelector('.social-color__current').getBoundingClientRect();
       const panel = socialColor.getBoundingClientRect();
@@ -1037,15 +1053,30 @@
   }
 
   function socialColorResetValue() {
+    const widgetProperty = activeColorTrigger.dataset.widgetColor;
+    if (widgetProperty) return { hex: widgetProperty === 'border' ? '#d0d4d7' : '#ffffff', opacity: 100 };
     return activeColorTrigger.dataset.shapePicker && draftItemColor
       ? draftItemColor : { hex: defaultSocialColor, opacity: 100 };
   }
 
   function normalizeSocialColor(color) {
-    return color.hex === defaultSocialColor && color.opacity === 100 && !activeColorTrigger.dataset.shapePicker ? null : color;
+    return color.hex === defaultSocialColor && color.opacity === 100 &&
+      !activeColorTrigger.dataset.shapePicker && !activeColorTrigger.dataset.widgetColor ? null : color;
   }
 
   function applySocialColor(color, restoreFocus = true) {
+    const widgetProperty = activeColorTrigger.dataset.widgetColor;
+    if (widgetProperty) {
+      closeSocialColor(false, false);
+      widgetShape = { ...widgetShape, [widgetProperty]: color };
+      if (widgetProperty === 'border' && !widgetShape.borderEnabled) {
+        widgetShape = { ...widgetShape, borderEnabled: true, borderWidth: '1', borderSides: undefined };
+      }
+      renderWidgetProperties();
+      applyWidgetAppearance();
+      if (restoreFocus) widgetProperties.querySelector(`[data-widget-color="${widgetProperty}"]`).focus({ preventScroll: true });
+      return;
+    }
     const property = activeColorTrigger.dataset.shapePicker;
     if (property) {
       const changes = { [property]: color };
@@ -1113,10 +1144,11 @@
       (styleSwatch && activeStyleTrigger === socialStyleToggle);
     if (fromToolbar) closeSocialList(false);
     activeColorTrigger = trigger;
-    const property = trigger.dataset.shapePicker;
+    const widgetProperty = trigger.dataset.widgetColor;
+    const property = trigger.dataset.shapePicker || widgetProperty;
     const shapeTitles = { border: 'Границы', background: 'Фон', shadow: 'Тень', text: 'Текст', icon: 'Иконка' };
     $('socialColorTitle').textContent = shapeTitles[property] ?? 'Цвет';
-    const activeColor = property
+    const activeColor = widgetProperty ? widgetShape[widgetProperty] ?? socialColorResetValue() : property
       ? { hex: trigger.dataset.hex || socialColorResetValue().hex, opacity: Number(trigger.dataset.opacity ?? 100) }
       : (fromToolbar ? itemColor : draftItemColor) ?? socialColorResetValue();
     const brandAvailable = hasWidgetAppearance() && !property;
@@ -1555,6 +1587,7 @@
     const widget = editingWidgetAppearance();
     if (!widget) {
       socialItems.dataset.shapePreview = shapeState;
+      socialShapeSettings.dataset.shapePreview = shapeState;
       for (const item of socialItems.children) {
         item.classList.toggle('is-hover', shapeState === 'hover');
         item.classList.toggle('is-active', shapeState === 'active');
@@ -1565,29 +1598,29 @@
     const css = getComputedStyle(widget ? socialItems : sample);
     const icon = getComputedStyle(sample.querySelector('.btn__icon'));
     const caption = getComputedStyle(sample.querySelector('.btn__caption'));
-    const presetBorder = css.getPropertyValue(sample.classList.contains('btn--square') ? '--btn-lb' : '--btn-bd').trim();
-    const hasPresetBorder = Boolean(presetBorder && presetBorder !== 'transparent'
-      && !/^#(?:[\da-f]{3}0|[\da-f]{6}00)$/i.test(presetBorder)
-      && !/^rgba\([^)]*,\s*0(?:\.0+)?\s*\)$/.test(presetBorder));
+    const square = sample.classList.contains('btn--square');
+    const edges = getComputedStyle(sample, '::after');
+    const fill = !widget && square ? getComputedStyle(sample, '::before') : css;
+    const presetBorder = readShapeColor((square ? edges : css).boxShadow.match(/(?:rgba?|color)\([^)]+\)/)?.[0] ?? '',
+      square ? Number(edges.opacity) : 1);
+    const hasPresetBorder = Boolean(presetBorder);
     const widths = shapeBorderWidths(values, (values.borderEnabled ?? hasPresetBorder) ? 1 : 0);
-    const borderEnabled = usesV2BrandBorder() || widths.some((width) => width > 0);
+    const borderEnabled = usesV2BrandBorder() || (values.borderEnabled ?? widths.some((width) => width > 0));
     const accent = draftItemColor?.hex ?? defaultSocialColor;
     const corners = shapeCorners.map((corner) => parseFloat(css['border' + corner[0].toUpperCase() + corner.slice(1) + 'Radius']) || 0);
-    const presetBorderHex = readShapeHex(presetBorder) ?? accent;
     const defaults = {
       radius: corners.every((value) => value === corners[0]) ? corners[0] : '',
-      border: borderEnabled ? presetBorderHex : '',
+      border: borderEnabled ? (widget || values.borderEnabled
+        ? readShapeColor(widget ? css.borderTopColor : edges.borderTopColor) : presetBorder) ?? accent : '',
       borderWidth: widths.every((value) => value === widths[0]) ? widths[0] : '',
-      background: readShapeHex(!widget && sample.classList.contains('btn--square') && !values.background
-        ? getComputedStyle(sample, '::before').backgroundColor
-        : css.backgroundColor),
-      shadow: readShapeHex(css.boxShadow.match(/(?:rgba?|color)\([^)]+\)/g)?.at(-1) ?? ''),
+      background: readShapeColor(fill.backgroundColor, Number(fill.opacity)),
+      shadow: readShapeColor(css.boxShadow.match(/(?:rgba?|color)\([^)]+\)/g)?.at(-1) ?? ''),
       family: css.fontFamily.split(',')[0].trim().replace(/["']/g, ''),
       fontSize: parseFloat(css.fontSize),
       iconSize: parseFloat(icon.width),
       gap: parseFloat(css.columnGap) || 0,
-      text: readShapeHex(css.color) ?? accent,
-      icon: readShapeHex(icon.color) ?? accent,
+      text: readShapeColor(css.color) ?? accent,
+      icon: readShapeColor(icon.color) ?? accent,
       bold: Number(css.fontWeight) >= 600,
       italic: css.fontStyle === 'italic',
       underline: caption.textDecorationLine.includes('underline'),
@@ -1622,9 +1655,9 @@
     for (const button of socialShapeSettings.querySelectorAll('[data-shape-state]')) {
       button.setAttribute('aria-pressed', String(button.dataset.shapeState === shapeState));
     }
-    renderShapeGeometry(borderEnabled, values.stroke || 'solid');
+    renderShapeGeometry(socialShapeForm, borderEnabled, values.stroke || 'solid');
     const populated = {
-      radius: corners.some((value) => value > 0),
+      radius: values.radius != null || corners.some((value) => value > 0),
       border: borderEnabled,
       background: Boolean(values.background || defaults.background),
       shadow: Boolean(values.shadow || defaults.shadow),
@@ -1633,34 +1666,35 @@
       const { shapeChip: property } = chip.dataset;
       const colorHidden = draftItemColorMode === 'brand' && (property === 'background' || property === 'shadow');
       const optional = !widget && !colorHidden && !populated[property] && !openedShapeProperties.has(property);
-      socialShapeForm.querySelector(`[data-shape-property="${property}"]`).hidden = optional;
+      socialShapeForm.querySelector(`[data-shape-property="${property}"]`).hidden = optional || (!widget && colorHidden);
       chip.hidden = !optional;
     }
     shapeChips.hidden = [...shapeChips.children].every((chip) => chip.hidden);
   }
 
-  function readShapeHex(color) {
-    if (/^#[0-9a-f]{6}$/i.test(color)) return color;
+  function readShapeColor(color, opacity = 1) {
+    if (/^#[0-9a-f]{6}$/i.test(color)) return { hex: color, opacity: Math.round(opacity * 100) };
     const rgb = color.match(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)\s*(?:,\s*([\d.]+))?\)$/);
     const srgb = color.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/);
     const channels = rgb ?? srgb;
     if (!channels || Number(channels[4]) === 0) return undefined;
-    return '#' + channels.slice(1, 4).map((part) => Math.round(Number(part) * (srgb ? 255 : 1)).toString(16).padStart(2, '0')).join('');
+    const hex = '#' + channels.slice(1, 4).map((part) => Math.round(Number(part) * (srgb ? 255 : 1)).toString(16).padStart(2, '0')).join('');
+    return { hex, opacity: Math.round(Number(channels[4] ?? 1) * opacity * 100) };
   }
 
-  function renderShapeGeometry(borderEnabled, stroke) {
-    const border = socialShapeForm.querySelector('.social-shape__border');
-    const cornersOpen = socialShapeForm.querySelector('[aria-controls="shapeCorners"]').getAttribute('aria-expanded') === 'true';
-    const sidesToggle = border.querySelector('[aria-controls="shapeSides"]');
+  function renderShapeGeometry(root, borderEnabled, stroke) {
+    const radius = root.querySelector('[data-shape-property="radius"]');
+    const border = root.querySelector('.social-shape__border');
+    const cornersOpen = radius.querySelector('.social-shape__expand').getAttribute('aria-expanded') === 'true';
+    const sidesToggle = border.querySelector('.social-shape__expand');
     const sidesOpen = sidesToggle.getAttribute('aria-expanded') === 'true';
-    socialShapeForm.querySelector('.social-shape__radius').hidden = cornersOpen;
-    $('shapeCorners').hidden = !cornersOpen;
-    border.querySelector('[data-border-enabled="true"]').hidden = borderEnabled;
-    border.querySelector('.social-shape__swatch[data-shape-picker="border"]').hidden = !borderEnabled;
+    radius.querySelector('.social-shape__radius').hidden = cornersOpen;
+    radius.querySelector('.social-shape__corners').hidden = !cornersOpen;
+    border.querySelector('.social-shape__swatch').hidden = !borderEnabled;
     border.querySelector('.social-shape__stroke').hidden = !borderEnabled;
-    border.querySelector('[data-border-enabled="false"]').hidden = !borderEnabled || usesV2BrandBorder();
+    border.querySelector('[data-border-enabled="false"]').hidden = !borderEnabled || (root === socialShapeForm && usesV2BrandBorder());
     border.querySelector('.social-shape__border-width').hidden = !borderEnabled || sidesOpen;
-    $('shapeSides').hidden = !borderEnabled || !sidesOpen;
+    border.querySelector('.social-shape__sides').hidden = !borderEnabled || !sidesOpen;
     sidesToggle.hidden = !borderEnabled;
     const lineButton = border.querySelector('.social-shape__line-button');
     lineButton.querySelector('img').hidden = stroke !== 'dashed';
@@ -1675,6 +1709,14 @@
     closeSocialStyle(false);
     closeSocialColor();
     activeShapeTrigger = trigger;
+    if (trigger === socialAppearanceToggle) {
+      const common = $('socialShapeCommon');
+      common.append($('socialCompactStyle'), ...socialContentRow);
+      common.hidden = false;
+      shapeChips.before(sizeDimensions);
+      shapeLayoutEntry = new Map(draftItemLayouts);
+      refreshShapeSize();
+    }
     socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = false;
     resetGeometryControls();
     socialShapeSettings.dataset.colorMode = draftItemColorMode;
@@ -1683,7 +1725,7 @@
     socialListBody.hidden = true;
     socialShapeSettings.hidden = false;
     socialListBack.hidden = false;
-    $('socialListTitle').textContent = 'Кнопка';
+    $('socialListTitle').textContent = trigger === socialAppearanceToggle ? 'Оформление' : 'Кнопка';
     setPopupTrigger(trigger, true);
     positionConstructorPopup(socialList, activeListTrigger);
     socialListBack.focus({ preventScroll: true });
@@ -1712,15 +1754,119 @@
     positionSocialPopups();
   }
 
+  for (const source of socialShapeForm.querySelectorAll('.social-shape__geometry')) {
+    const row = source.cloneNode(true);
+    row.dataset.widgetProperty = source.dataset.shapeProperty;
+    for (const control of row.querySelectorAll('[id]')) {
+      row.querySelector(`[aria-controls="${control.id}"]`).setAttribute('aria-controls', control.id + 'Widget');
+      control.id += 'Widget';
+    }
+    const swatch = row.querySelector('[data-shape-picker]');
+    if (swatch) {
+      swatch.dataset.widgetColor = swatch.dataset.shapePicker;
+      delete swatch.dataset.shapePicker;
+    }
+    widgetProperties.lastElementChild.before(row);
+  }
+
+  function renderWidgetProperties() {
+    const corners = widgetShape.radiusCorners ?? Array(4).fill(widgetShape.radius ?? 0);
+    const sides = shapeBorderWidths(widgetShape, 1);
+    const uniformValue = (values) => values.every((value) => value === values[0]) ? values[0] : '';
+    const values = { radius: uniformValue(corners), borderWidth: uniformValue(sides) };
+    shapeCorners.forEach((corner, index) => { values[corner] = corners[index]; });
+    shapeSides.forEach((side, index) => { values[side] = sides[index]; });
+    for (const field of widgetProperties.querySelectorAll('input')) field.value = values[field.name];
+    renderShapeGeometry(widgetProperties, Boolean(widgetShape.borderEnabled), widgetShape.stroke || 'solid');
+    let hasProperties = false;
+    for (const row of widgetProperties.children) {
+      const property = row.dataset.widgetProperty;
+      const enabled = property === 'border' ? widgetShape.borderEnabled : widgetShape[property] !== undefined ||
+        (property === 'radius' && Boolean(widgetShape.radiusCorners));
+      row.hidden = !enabled;
+      widgetAppearanceChips.querySelector(`[data-widget-chip="${property}"]`).hidden = Boolean(enabled) && appearanceScenario === 'flexbe';
+      const swatch = row.querySelector('[data-widget-color]');
+      if (swatch && enabled) {
+        renderSocialColor(swatch, widgetShape[property]);
+        swatch.style.setProperty('--pe-color', socialColorValue(widgetShape[property]));
+      }
+      hasProperties ||= Boolean(enabled);
+    }
+    widgetProperties.hidden = appearanceScenario !== 'flexbe' || !hasProperties;
+  }
+
+  widgetAppearanceChips.addEventListener('click', ({ target }) => {
+    const chip = target.closest('[data-widget-chip]');
+    if (!chip || appearanceScenario !== 'flexbe') return;
+    if (chip.dataset.widgetColor) {
+      openSocialColor({ currentTarget: chip });
+      return;
+    }
+    widgetShape = { ...widgetShape, radius: '0' };
+    renderWidgetProperties();
+    applyWidgetAppearance();
+    widgetProperties.querySelector('[name="radius"]').focus({ preventScroll: true });
+  });
+
+  widgetProperties.addEventListener('click', ({ target }) => {
+    const button = target.closest('button');
+    if (!button) return;
+    const lineButton = button.matches('.social-shape__line-button');
+    updateShapeStrokeMenu(widgetProperties, lineButton);
+    if (lineButton) return;
+    if (button.dataset.widgetColor) {
+      openSocialColor({ currentTarget: button });
+      return;
+    }
+    if (button.matches('.social-shape__expand')) {
+      toggleShapeEdges(button);
+      renderWidgetProperties();
+      positionConstructorPopup(socialList, activeListTrigger);
+      return;
+    }
+    if (button.dataset.stroke) {
+      widgetShape = { ...widgetShape, stroke: button.dataset.stroke };
+      renderWidgetProperties();
+      applyWidgetAppearance();
+      widgetProperties.querySelector('.social-shape__line-button').focus({ preventScroll: true });
+      return;
+    }
+    const property = button.closest('[data-widget-property]').dataset.widgetProperty;
+    widgetShape = { ...widgetShape, ...clearShapeProperty(property, true) };
+    const expand = button.closest('[data-widget-property]').querySelector('.social-shape__expand');
+    expand?.setAttribute('aria-expanded', 'false');
+    renderWidgetProperties();
+    applyWidgetAppearance();
+    widgetAppearanceChips.querySelector(`[data-widget-chip="${property}"]`).focus({ preventScroll: true });
+  });
+
+  widgetProperties.addEventListener('input', ({ target }) => {
+    if (!target.name || !target.validity.valid || target.value === '') return;
+    widgetShape = { ...widgetShape, ...readShapeField(widgetProperties, target) };
+    applyWidgetAppearance();
+  });
+
+  widgetProperties.addEventListener('change', ({ target }) => {
+    if (target.name) renderWidgetProperties();
+  });
+
   function closeSocialShape(restoreFocus) {
     if (socialShapeSettings.hidden) return;
     if (activeColorTrigger.dataset.shapePicker) closeSocialColor(false);
+    if (activeShapeTrigger === socialAppearanceToggle) {
+      closeSocialStyle(false);
+      socialLayoutStyle.append($('socialCompactStyle'));
+      socialAppearanceToggle.after(...socialContentRow);
+      $('socialShapeCommon').hidden = true;
+      socialSizeForm.prepend(sizeDimensions);
+    }
     socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = true;
     socialShapeSettings.hidden = true;
     socialListBody.hidden = false;
     socialListBack.hidden = true;
     $('socialListTitle').textContent = generalSettingsTitle();
     delete socialItems.dataset.shapePreview;
+    delete socialShapeSettings.dataset.shapePreview;
     for (const item of socialItems.children) item.classList.remove('is-hover', 'is-active');
     setPopupTrigger(activeShapeTrigger, false);
     if (restoreFocus) {
@@ -1743,42 +1889,74 @@
     renderWidgetStyle(draftStyle);
   }
 
+  function clearShapeProperty(property, widget = editingWidgetAppearance()) {
+    if (property === 'radius') return { radius: widget ? undefined : null, radiusCorners: undefined };
+    if (property === 'border') return { borderEnabled: false, border: undefined, borderWidth: undefined, borderSides: undefined, stroke: undefined };
+    return { [property]: widget ? undefined : null };
+  }
+
+  function refreshShapeSize() {
+    resetSizeDimensions(itemSizeTarget(), draftItemLayouts.get(itemLayoutKey(draftStyle)), true);
+  }
+
+  sizeDimensions.addEventListener('input', ({ target }) => {
+    if (sizeDimensions.parentElement !== socialShapeSettings || !target.validity.valid) return;
+    const key = itemLayoutKey(draftStyle);
+    const layout = { ...draftItemLayouts.get(key) };
+    const axis = target.name.replace(/Mode$/, '');
+    layout[axis] = sizeDimensionFields[axis + 'Mode'].value === 'px' ? sizeDimensionFields[axis].value + 'px' : '';
+    draftItemLayouts.set(key, layout);
+    renderWidgetStyle(draftStyle);
+  });
+
+  function toggleShapeEdges(button) {
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+  }
+
+  function updateShapeStrokeMenu(root, toggle = false) {
+    const menu = root.querySelector('.social-shape__stroke-menu');
+    const lineButton = root.querySelector('.social-shape__line-button');
+    menu.hidden = !toggle || !menu.hidden;
+    lineButton.setAttribute('aria-expanded', String(!menu.hidden));
+  }
+
+  function readShapeField(root, field) {
+    const { name, value } = field;
+    const read = (key) => root.querySelector(`[name="${key}"]`);
+    if (shapeCorners.includes(name)) return { radiusCorners: shapeCorners.map((key) => read(key).value || '0') };
+    if (shapeSides.includes(name)) return { borderEnabled: true, borderSides: shapeSides.map((key) => read(key).value || '0') };
+    if (name === 'radius') return { radius: value, radiusCorners: undefined };
+    if (name === 'borderWidth') return { borderWidth: value, borderEnabled: true, borderSides: undefined };
+    if (name === 'underline' || name === 'strike') return { underline: read('underline').checked, strike: read('strike').checked };
+    return { [name]: field.type === 'checkbox' ? field.checked : value };
+  }
+
   function handleShapeClick(event) {
     const tab = event.target.closest('[data-shape-state]');
     const clear = event.target.closest('[data-clear]');
     const expand = event.target.closest('.social-shape__expand');
-    const borderToggle = event.target.closest('[data-border-enabled]');
+    const borderClear = event.target.closest('[data-border-enabled="false"]');
     const lineButton = event.target.closest('.social-shape__line-button');
     const stroke = event.target.closest('[data-stroke]');
-    const menu = $('shapeStrokeMenu');
-    const line = socialShapeForm.querySelector('.social-shape__line-button');
-    menu.hidden = !lineButton || !menu.hidden;
-    line.setAttribute('aria-expanded', String(!menu.hidden));
+    updateShapeStrokeMenu(socialShapeForm, Boolean(lineButton));
     if (tab) {
       shapeState = tab.dataset.shapeState;
       openedShapeProperties.clear();
       renderShapeFields();
-    } else if (clear) {
-      openedShapeProperties.delete(clear.dataset.clear);
-      editShapeFields({ [clear.dataset.clear]: undefined });
+    } else if (clear || borderClear) {
+      const property = clear?.dataset.clear ?? 'border';
+      openedShapeProperties.delete(property);
+      event.target.closest('[data-shape-property]').querySelector('.social-shape__expand')?.setAttribute('aria-expanded', 'false');
+      editShapeFields(clearShapeProperty(property));
       renderShapeFields();
+      shapeChips.querySelector(`[data-shape-chip="${property}"]:not([hidden])`)?.focus({ preventScroll: true });
     } else if (expand) {
-      expand.setAttribute('aria-expanded', String(expand.getAttribute('aria-expanded') !== 'true'));
-      renderShapeFields();
-      positionConstructorPopup(socialList, activeListTrigger);
-    } else if (borderToggle) {
-      if (borderToggle.dataset.borderEnabled === 'true' && (editingWidgetAppearance() || draftItemColorMode !== 'brand')) {
-        openSocialColor({ currentTarget: borderToggle });
-        return;
-      }
-      openedShapeProperties.delete('border');
-      editShapeFields(borderToggle.dataset.borderEnabled === 'true'
-        ? { borderEnabled: true, borderWidth: '1', borderSides: undefined }
-        : { borderEnabled: false, border: '', borderWidth: undefined, borderSides: undefined, stroke: undefined });
+      toggleShapeEdges(expand);
       renderShapeFields();
     } else if (stroke) {
-      editShapeFields({ borderEnabled: true, stroke: stroke.dataset.stroke, borderWidth: socialShapeForm.elements.borderWidth.value || '1' });
+      editShapeFields({ borderEnabled: true, stroke: stroke.dataset.stroke });
       renderShapeFields();
+      socialShapeForm.querySelector('.social-shape__line-button').focus({ preventScroll: true });
     }
     if (!socialShapeSettings.hidden) positionConstructorPopup(socialList, activeListTrigger);
   }
@@ -1788,33 +1966,27 @@
     const chip = target.closest('[data-shape-chip]');
     if (!chip) return;
     const { shapeChip: property } = chip.dataset;
+    if (property === 'background') {
+      openSocialColor({ currentTarget: chip });
+      return;
+    }
+    if (property === 'border') {
+      if (draftItemColorMode !== 'brand') {
+        openSocialColor({ currentTarget: chip });
+        return;
+      }
+      editShapeFields({ borderEnabled: true, borderWidth: '1' });
+    }
     openedShapeProperties.add(property);
     renderShapeFields();
     positionConstructorPopup(socialList, activeListTrigger);
     const row = socialShapeForm.querySelector(`[data-shape-property="${property}"]`);
     if (property === 'radius') socialShapeForm.elements.radius.focus({ preventScroll: true });
-    else row.querySelector('button').focus({ preventScroll: true });
+    else row.querySelector(property === 'border' ? '.social-shape__line-button' : 'button').focus({ preventScroll: true });
   });
   socialShapeForm.addEventListener('input', ({ target }) => {
     if (!target.name || !target.validity.valid) return;
-    const fields = socialShapeForm.elements;
-    const value = target.type === 'checkbox' ? target.checked : target.value;
-    const changes = { [target.name]: value };
-    if (target.name === 'underline' || target.name === 'strike') {
-      changes.underline = fields.underline.checked;
-      changes.strike = fields.strike.checked;
-    }
-    if (target.name === 'radius') changes.radiusCorners = undefined;
-    if (shapeCorners.includes(target.name)) changes.radiusCorners = shapeCorners.map((name) => fields[name].value || '0');
-    if (shapeSides.includes(target.name)) {
-      changes.borderEnabled = true;
-      changes.borderSides = shapeSides.map((name) => fields[name].value || '0');
-    }
-    if (target.name === 'borderWidth') {
-      changes.borderEnabled = true;
-      changes.borderSides = undefined;
-    }
-    editShapeFields(changes);
+    editShapeFields(readShapeField(socialShapeForm, target));
   });
   socialShapeForm.addEventListener('submit', (event) => event.preventDefault());
   socialShapeForm.addEventListener('change', ({ target }) => {
@@ -1914,7 +2086,7 @@
       renderWidgetStyle(appliedStyle);
     }
     socialList.hidden = true;
-    pinnedListPosition = null;
+    pinnedListLeft = null;
     settingsTop = Infinity;
     draggedListEntry = null;
     updateSocialListToggle(sel.dataset.context ?? demoContext);
@@ -2006,6 +2178,9 @@
     socialSettingsLayout.querySelector(`[name="socialIconPosition"][value="${itemIconPosition}"]`).checked = true;
     if (usesFlexbeButtonSettings()) {
       socialItems.style.gap = initialWidgetGap;
+      widgetShape = initialWidgetShape;
+      renderWidgetProperties();
+      applyWidgetAppearance();
     }
     applyWidgetContent(itemContent, itemDirection);
     setDraftStyle(appliedStyle);
@@ -2036,6 +2211,10 @@
     applyWidgetContent(currentItemContent(),
       socialDirectionControl.querySelector(':checked').value,
       socialSettingsLayout.querySelector('[name="socialIconPosition"]:checked').value);
+    if (sizeDimensions.parentElement === socialShapeSettings) {
+      refreshShapeSize();
+      renderShapeFields();
+    }
     positionSocialPopups();
   }
   socialList.addEventListener('change', ({ target }) => {
@@ -2079,10 +2258,8 @@
     socialListHead.setPointerCapture(pointerId);
     socialListHead.classList.add('is-dragging');
     const move = (pointer) => {
-      pinnedListPosition = {
-        left: Math.max(8, Math.min(left + (pointer.clientX - clientX) / scale, constructor.clientWidth - socialList.offsetWidth - 8)),
-        top: fitPopupTop(socialList, top + (pointer.clientY - clientY) / scale),
-      };
+      pinnedListLeft = Math.max(8, Math.min(left + (pointer.clientX - clientX) / scale, constructor.clientWidth - socialList.offsetWidth - 8));
+      settingsTop = fitPopupTop(socialList, top + (pointer.clientY - clientY) / scale);
       positionSocialPopups();
     };
     socialListHead.addEventListener('pointermove', move);
@@ -2103,7 +2280,8 @@
     closeSocialSize(false);
     closeSocialList(false);
     activeListTrigger = trigger;
-    pinnedListPosition = position;
+    pinnedListLeft = position?.left ?? null;
+    settingsTop = position?.top ?? Infinity;
     const general = trigger !== socialListToggle;
     socialList.classList.toggle('social-list--networks', !general);
     socialList.classList.toggle('social-list--style-only', trigger === socialStyleToggle);
@@ -2116,6 +2294,7 @@
     socialGeneralFields.hidden = !general;
     if (general) {
       initialWidgetGap = socialItems.style.gap;
+      initialWidgetShape = widgetShape;
       resetSocialGeneral();
     }
     socialList.hidden = false;
@@ -2148,8 +2327,10 @@
     } else if (!socialShapeSettings.hidden) {
       openedShapeProperties.clear();
       draftItemShapes.set(itemLayoutKey(draftStyle), shapeEntry);
+      if (sizeDimensions.parentElement === socialShapeSettings) draftItemLayouts = new Map(shapeLayoutEntry);
       renderWidgetStyle(draftStyle);
       renderShapeFields();
+      if (sizeDimensions.parentElement === socialShapeSettings) refreshShapeSize();
     } else {
       if (activeListTrigger !== socialListToggle) resetSocialGeneral();
       if (activeListTrigger === socialItemGeneralToggle) resetItemLink();
@@ -2398,12 +2579,20 @@
       }
       if (!option.dataset.colorMode) setDraftStyle(option);
       renderWidgetStyle(draftStyle);
+      if (sizeDimensions.parentElement === socialShapeSettings) {
+        refreshShapeSize();
+        renderShapeFields();
+      }
     }
     else selectToolbarStyle(option);
     closeSocialStyle(true);
   });
 
   document.addEventListener('pointerdown', (event) => {
+    if (!event.target.closest('.social-shape__stroke')) {
+      updateShapeStrokeMenu(widgetProperties);
+      updateShapeStrokeMenu(socialShapeForm);
+    }
     if (event.target.closest('.social-scenarios')) return;
     const insideColor = !socialColor.hidden && socialColor.contains(event.target);
     if (!insideColor && !activeColorTrigger.contains(event.target)) closeSocialColor();
@@ -2536,16 +2725,18 @@
   function updateDirectionVisibility() {
     const commonWindow = hasCommonAppearanceWindow();
     const compact = appearanceScenario === 'flexbe';
+    widgetAppearanceChips.inert = !compact;
     directionControls[0].hidden = !commonWindow && !compact;
     socialDirectionControl.hidden = !commonWindow && !hasInlineDirection() && !compact;
     if (compact) {
-      socialWidgetDimensions.append(...directionControls);
+      socialWidgetDimensions.prepend(...directionControls);
       socialGeneralFields.append(widgetAppearanceChips);
     } else {
       socialContentRow[0].before(...directionControls);
       socialAppearanceSpacing.append(...socialAppearanceGapRow);
       socialAppearanceSpacing.after(widgetAppearanceChips);
     }
+    renderWidgetProperties();
   }
 
   function usesFlexbeButtonSettings() {
