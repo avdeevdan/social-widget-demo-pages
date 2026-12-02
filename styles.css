@@ -1104,7 +1104,7 @@ body > .social-color.pe { z-index: 105; }
 .social-style__switch-header {
   display: flex;
   align-items: center;
-  gap: var(--offset-offset_m);
+  gap: var(--offset-offset_s);
   margin: 0 12px var(--offset-offset_s);
   color: var(--text-label_text-color);
   text-transform: uppercase;
@@ -1112,7 +1112,7 @@ body > .social-color.pe { z-index: 105; }
 }
 .social-style__single-color-header { display: none; }
 .social-style--single-color .social-style__single-color-header {
-  display: flex; align-items: center; gap: var(--offset-offset_m);
+  display: flex; align-items: center; gap: var(--offset-offset_s);
   height: 28px; margin: 0 12px var(--offset-offset_s);
   color: var(--text-label_text-color); text-transform: uppercase; letter-spacing: 0.06em;
 }
