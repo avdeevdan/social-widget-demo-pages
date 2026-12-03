@@ -14,6 +14,8 @@
     history: { undo: true, redo: false, reset: true, layout: true, preview: true },
     zoom: 100,
     revision: { date: '29 сен', editing: true, image: 'assets/avatar.png' },
+    onUndo: undoDemoChange,
+    onReset: resetDemo,
     onZoom: (z) => {                      // масштаб страницы: кнопки «−» и «+» в шапке
       inner.style.zoom = z / 100;
       positionSocialPopups();
@@ -3381,4 +3383,146 @@
       setStyleScenario(target.value);
     }
   });
+
+  const widgetColumn = sel.parentElement;
+  const presetClasses = [...new Set([...socialStyle.querySelectorAll('.social-style__option')]
+    .filter((option) => option.dataset.styleClasses || option.firstElementChild?.classList.contains('btn'))
+    .flatMap(styleClasses))];
+  const defaultDemoState = readDemoState();
+  const demoHistory = [defaultDemoState];
+
+  function readDemoState() {
+    const listOpen = !socialList.hidden && activeListTrigger !== socialItemGeneralToggle && activeListTrigger !== socialStyleToggle;
+    const itemOpen = !socialList.hidden && activeListTrigger === socialItemGeneralToggle;
+    const context = listOpen ? socialListContext.value : sel.dataset.context ?? demoContext;
+    const entries = (listOpen ? listDraft : readListEntries(socialItems.children)).map((entry) => ({
+      ...entry,
+      network: entry.button.dataset.network,
+      value: (itemOpen && selectedSocialItem === entry.button ? socialItemLink.value : entry.value).trim(),
+    }));
+    const removed = listOpen ? draftRemovedItem : removedItem;
+    const draft = Boolean(draftItemLayouts);
+    const style = draft ? draftStyle : appliedStyle;
+    return {
+      entries,
+      context,
+      contextEntries: context ? entries : readListEntries(contextWidgetItems).map((entry) => ({
+        ...entry, network: entry.button.dataset.network,
+      })),
+      removed: removed && { index: removed.index, entry: { ...removed.entry, network: removed.entry.button.dataset.network } },
+      cell: widgetColumn.querySelector('.foot__cell'),
+      style,
+      styleKey: styleClasses(style).join(' '),
+      color: draft ? draftItemColor : itemColor,
+      colorMode: draft ? draftItemColorMode : itemColorMode,
+      size: draft ? draftItemSize : itemSize,
+      content: draft ? currentItemContent() : itemContent,
+      direction: draft ? socialDirectionControl.querySelector(':checked').value : itemDirection,
+      iconPosition: draft ? socialSettingsLayout.querySelector('[name="socialIconPosition"]:checked').value : itemIconPosition,
+      layouts: structuredClone([...(draftItemLayouts ?? itemLayouts)]),
+      shapes: structuredClone([...(draftItemShapes ?? itemShapes)]),
+      containerShape: structuredClone(widgetShape),
+      containerLayout: itemLayoutProperties.map((property) => sel.style[property]),
+      gap: socialItems.style.gap,
+      appearanceScenario,
+      styleScenario,
+      itemScenario,
+    };
+  }
+
+  function recordDemoChange(event) {
+    if (event?.type === 'keydown' && event.key !== 'Escape' && event.key !== 'Enter' &&
+        !(event.target.matches('.social-list__link') && ['ArrowUp', 'ArrowDown'].includes(event.key))) return;
+    const current = readDemoState();
+    if (JSON.stringify(current) !== JSON.stringify(demoHistory.at(-1))) demoHistory.push(current);
+  }
+
+  function restoreDemoEntries(entries) {
+    return entries.map(({ button, value, hidden, newTab, name, manual }) => {
+      button.classList.remove(...presetClasses, 'is-hover', 'is-active', 'is-selected-item');
+      button.dataset.link = value;
+      button.dataset.newTab = String(Boolean(newTab));
+      if (manual) button.dataset.manual = 'true';
+      else delete button.dataset.manual;
+      if (name === undefined) delete button.dataset.name;
+      else button.dataset.name = name;
+      button.querySelector('.btn__caption').textContent = name ?? button.getAttribute('aria-label');
+      button.hidden = hidden;
+      return button;
+    });
+  }
+
+  function restoreDemoState(state) {
+    const mountedCell = widgetColumn.querySelector('.foot__cell');
+    const mountedWidget = mountedCell ?? sel;
+    const desiredWidget = state.cell ?? sel;
+    if (mountedWidget !== desiredWidget) mountedWidget.replaceWith(desiredWidget);
+
+    sel.dataset.context = state.context;
+    contextWidgetItems = restoreDemoEntries(state.contextEntries);
+    socialItems.replaceChildren(...restoreDemoEntries(state.entries));
+    removedItem = state.removed && { index: state.removed.index, entry: { ...state.removed.entry } };
+    if (removedItem) restoreDemoEntries([removedItem.entry]);
+    listDraft = [];
+    draftRemovedItem = null;
+    itemLayouts.clear();
+    for (const [key, layout] of state.layouts) itemLayouts.set(key, structuredClone(layout));
+    itemShapes.clear();
+    for (const [key, shape] of state.shapes) itemShapes.set(key, structuredClone(shape));
+    widgetShape = structuredClone(state.containerShape);
+    itemLayoutProperties.forEach((property, index) => { sel.style[property] = state.containerLayout[index]; });
+    socialItems.style.gap = state.gap;
+    itemSize = draftItemSize = state.size;
+    itemColor = draftItemColor = state.color;
+    itemColorMode = draftItemColorMode = state.colorMode;
+    sel.dataset.colorMode = state.colorMode;
+    itemContent = state.content;
+    itemDirection = state.direction;
+    itemIconPosition = state.iconPosition;
+    selectItemContent(itemContent);
+    socialDirectionControl.querySelector(`[value="${itemDirection}"]`).checked = true;
+    socialSettingsLayout.querySelector(`[name="socialIconPosition"][value="${itemIconPosition}"]`).checked = true;
+
+    itemScenario = state.itemScenario;
+    for (const radio of frame.panel.querySelectorAll('[name="socialItemScenario"]')) {
+      radio.checked = radio.value === itemScenario;
+    }
+    frame.panel.querySelector(`[name="socialAppearanceScenario"][value="${state.appearanceScenario}"]`).checked = true;
+    frame.panel.querySelector(`[name="socialStyleScenario"][value="${state.styleScenario}"]`).checked = true;
+    setStyleScenario(state.styleScenario);
+    setDraftStyle(state.style);
+    selectSocialStyle(state.style);
+    setAppearanceScenario(state.appearanceScenario);
+    applyWidgetContent(itemContent, itemDirection, itemIconPosition);
+    updateSocialListToggle(state.context);
+    renderSocialColor(socialColorToggle, itemColor);
+    renderItemColor(itemColor);
+    renderWidgetProperties();
+    applyWidgetAppearance();
+  }
+
+  function undoDemoChange() {
+    closeWidgetShop(false);
+    closeWidgetEditors();
+    recordDemoChange();
+    if (demoHistory.length < 2) return;
+    demoHistory.pop();
+    restoreDemoState(demoHistory.at(-1));
+  }
+
+  function resetDemo() {
+    closeWidgetShop(false);
+    closeWidgetEditors();
+    restoreDemoState(defaultDemoState);
+    recentColors.length = 0;
+    archive.open = false;
+    header.setZoom(100);
+    toBottom();
+    demoHistory.splice(1);
+  }
+
+  for (const event of ['click', 'change', 'keydown', 'dragend']) {
+    document.addEventListener(event, recordDemoChange);
+  }
+  archive.addEventListener('toggle', recordDemoChange);
 })();
