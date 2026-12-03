@@ -17,7 +17,10 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/property-editor/property-editor.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/input/input.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/chips/chips.css">
-<link rel="stylesheet" href="styles.css?v=146">
+<link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
+<link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
+<link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
+<link rel="stylesheet" href="styles.css?v=175">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -169,14 +172,14 @@
                         <button type="button" class="tb__btn" aria-label="Настройка текста" hidden><span class="tb__icon" aria-hidden="true">&#xEAC9;</span></button>
                         <button type="button" class="tb__btn" id="socialSizeToggle" aria-label="Настройка размера" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialSize"><span class="tb__icon" aria-hidden="true">&#xE63E;</span></button>
                         <button type="button" class="tb__btn" id="socialGeneralToggle" aria-label="Общие настройки" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialList"><span class="tb__icon" aria-hidden="true">&#xE61B;</span></button>
-                        <button type="button" class="tb__btn tb__btn--delete" aria-label="Удалить виджет"><span class="tb__icon" aria-hidden="true">&#xEB72;</span></button>
+                        <button type="button" class="tb__btn tb__btn--delete" id="socialDelete" aria-label="Удалить виджет"><span class="tb__icon" aria-hidden="true">&#xEB72;</span></button>
                         <button type="button" class="tb__btn" aria-label="Ещё"><span class="tb__icon" aria-hidden="true">&#xEAB4;</span></button>
                       </div>
                       <svg class="social-size__symbols" width="0" height="0" aria-hidden="true">
                         <symbol id="i-pad-h" viewBox="0 0 12 12"><g fill="currentColor"><rect x="0" y="1" width="1" height="10" rx=".5"/><rect x="11" y="1" width="1" height="10" rx=".5"/></g><rect x="3.5" y="3.5" width="5" height="5" rx="1.5" fill="none" stroke="currentColor"/></symbol>
                         <symbol id="i-pad-v" viewBox="0 0 12 12"><g fill="currentColor"><rect x="1" y="0" width="10" height="1" rx=".5"/><rect x="1" y="11" width="10" height="1" rx=".5"/></g><rect x="3.5" y="3.5" width="5" height="5" rx="1.5" fill="none" stroke="currentColor"/></symbol>
                       </svg>
-                      <section class="pe social-size" id="socialSize" role="dialog" aria-labelledby="socialSizeTitle" hidden>
+                      <section class="pe social-size" id="socialSize" role="dialog" aria-labelledby="socialSizeTitle" tabindex="-1" hidden>
                         <header class="pe__head">
                           <button type="button" class="pe__back" aria-label="Назад">&#xEB9E;</button>
                           <h2 class="pe__name pe__name--static" id="socialSizeTitle">Размер</h2>
@@ -195,17 +198,30 @@
                             <label class="pe__label" for="socialWidth">Ширина</label>
                             <div class="pe__dim">
                               <input id="socialWidth" name="width" class="pe__dim-value" type="number" min="0" step="any" required>
-                              <select class="pe__dim-unit" name="widthMode" aria-label="Режим ширины"><option value="auto">по контенту</option><option value="fill">заполнить</option><option value="px">px</option></select>
+                              <input type="hidden" name="widthMode" value="auto"><button type="button" class="pe__dim-unit btn btn--size-m btn--link btn--style-label" data-size-mode="width" aria-label="Режим ширины" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialDimensionMenu"></button>
                             </div>
                             <label class="pe__label" for="socialHeight">Высота</label>
                             <div class="pe__dim">
                               <input id="socialHeight" name="height" class="pe__dim-value" type="number" min="0" step="any" required>
-                              <select class="pe__dim-unit" name="heightMode" aria-label="Режим высоты"><option value="auto">по контенту</option><option value="fill">заполнить</option><option value="px">px</option></select>
+                              <input type="hidden" name="heightMode" value="auto"><button type="button" class="pe__dim-unit btn btn--size-m btn--link btn--style-label" data-size-mode="height" aria-label="Режим высоты" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialDimensionMenu"></button>
+                            </div>
+                          </div>
+                          <div class="pe__card social-size__position" role="group" aria-labelledby="socialSizePositionTitle">
+                            <div class="pe__title" id="socialSizePositionTitle">Положение</div>
+                            <div class="pe__rows">
+                              <div class="pe__row">
+                                <span class="pe__label" id="socialSizeVerticalLabel">По вертикали</span>
+                                <button type="button" class="btn btn--link btn--style-link btn--size-m" aria-labelledby="socialSizeVerticalLabel socialSizeVerticalValue"><span class="btn__caption" id="socialSizeVerticalValue">По умолчанию</span></button>
+                              </div>
+                              <div class="pe__row">
+                                <span class="pe__label" id="socialSizeHorizontalLabel">По горизонтали</span>
+                                <button type="button" class="btn btn--link btn--style-link btn--size-m" aria-labelledby="socialSizeHorizontalLabel socialSizeHorizontalValue"><span class="btn__caption" id="socialSizeHorizontalValue">По умолчанию</span></button>
+                              </div>
                             </div>
                           </div>
                           <div class="pe__card">
                             <div class="pe__title">Отступы</div>
-                            <div class="social-size__spacing">
+                            <div class="social-size__spacing" id="socialSpacingGrid">
                               <span class="pe__label">Внутренние</span>
                               <div class="social-size__axes">
                                 <label class="pe__num" title="Слева / справа"><svg class="social-size__axis" width="12" height="12" aria-hidden="true"><use href="#i-pad-h"/></svg><input class="pe__num-value" name="paddingInline" aria-label="Внутренние слева / справа"></label>
@@ -338,16 +354,11 @@
                               </div>
                               <div class="social-settings__compact-size" id="socialCompactSize"></div>
                             </div>
-                            <div class="pe__card social-appearance__card" id="socialWidgetProperties" aria-label="Оформление контейнера" hidden>
-                              <div class="social-appearance__row" data-widget-property="background" hidden>
-                                <span class="pe__label">Фон</span><button type="button" class="social-settings__color" data-widget-color="background" aria-label="Цвет фона" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor"></button>
-                                <button type="button" class="pe__x" data-widget-clear="background" aria-label="Убрать фон">&#xE66C;</button>
-                              </div>
-                            </div>
+                            <div class="pe__card social-appearance__card" id="socialWidgetProperties" aria-label="Оформление контейнера" hidden></div>
                             <div class="pe__card social-settings__dimensions" id="socialWidgetDimensions">
-                              <span class="pe__label">Ширина</span><span class="pe__dim" id="socialWidthSummary"><span class="pe__dim-value"></span><span class="pe__dim-unit"></span></span>
+                              <span class="pe__label">Ширина</span><span class="pe__dim" id="socialWidthSummary"><span class="pe__dim-value"></span><button type="button" class="pe__dim-unit btn btn--size-m btn--link btn--style-label" data-size-mode="width" aria-label="Режим ширины" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialDimensionMenu"></button></span>
                               <button type="button" class="social-settings__arrow" id="socialWidgetSizeToggle" aria-label="Размер виджета" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialSize"></button>
-                              <span class="pe__label">Высота</span><span class="pe__dim" id="socialHeightSummary"><span class="pe__dim-value"></span><span class="pe__dim-unit"></span></span>
+                              <span class="pe__label">Высота</span><span class="pe__dim" id="socialHeightSummary"><span class="pe__dim-value"></span><button type="button" class="pe__dim-unit btn btn--size-m btn--link btn--style-label" data-size-mode="height" aria-label="Режим высоты" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialDimensionMenu"></button></span>
                             </div>
                             <div class="pe__card social-settings__appearance" id="socialItemSettings" aria-label="Оформление пунктов">
                               <strong class="social-settings__item-heading" hidden>КНОПКА</strong>
@@ -387,10 +398,10 @@
                             <label class="pe__num"><img src="assets/social-settings/item-gap.svg" alt="" width="12" height="12"><input class="pe__num-value" id="socialAppearanceGap" type="number" min="0" step="any"></label>
                           </div>
                           <div class="pe__chips social-appearance__chips" aria-label="Дополнительные свойства">
-                            <button type="button" class="chips chips--add chips--add-contrast" data-widget-chip="radius">Скругления</button>
-                            <button type="button" class="chips chips--add chips--add-contrast" data-widget-chip="border" data-widget-color="border" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor">Границы</button>
                             <button type="button" class="chips chips--add chips--add-contrast" data-widget-chip="background" data-widget-color="background" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor">Фон</button>
-                            <span class="chips chips--add chips--add-contrast">Тень</span>
+                            <button type="button" class="chips chips--add chips--add-contrast" data-widget-chip="border" data-widget-color="border" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor">Границы</button>
+                            <button type="button" class="chips chips--add chips--add-contrast" data-widget-chip="radius">Скругления</button>
+                            <button type="button" class="chips chips--add chips--add-contrast" data-widget-chip="shadow">Тень</button>
                           </div>
                           <div class="pe__card social-appearance__card">
                             <div class="social-appearance__row">
@@ -416,25 +427,7 @@
                           <div class="pe__card social-settings__layout" id="socialShapeCommon" hidden><span class="pe__label">Стиль</span></div>
                           <form id="socialShapeForm">
                             <div class="pe__card social-appearance__card social-shape__optional-card">
-                              <div class="social-appearance__row social-shape__geometry" data-shape-property="radius">
-                                <span class="pe__label">Скругления</span>
-                                <label class="pe__num social-shape__radius">
-                                  <img src="assets/social-settings/shape-radius.svg" alt="" width="12" height="12">
-                                  <input class="pe__num-value" type="number" min="0" step="any" name="radius" aria-label="Скругление, пиксели">
-                                </label>
-                                <div class="social-shape__edges social-shape__corners" id="shapeCorners" hidden>
-                                  <img src="assets/social-settings/shape-corner-top.svg" alt="" width="16" height="16">
-                                  <img src="assets/social-settings/shape-corner-top.svg" class="social-shape__corner-tr" alt="" width="16" height="16">
-                                  <img src="assets/social-settings/shape-corner-bottom.svg" class="social-shape__corner-br" alt="" width="16" height="16">
-                                  <img src="assets/social-settings/shape-corner-bottom.svg" class="social-shape__corner-bl" alt="" width="16" height="16">
-                                  <input class="social-shape__topLeft" type="number" min="0" step="any" name="topLeft" aria-label="Верхний левый угол">
-                                  <input class="social-shape__topRight" type="number" min="0" step="any" name="topRight" aria-label="Верхний правый угол">
-                                  <input class="social-shape__bottomRight" type="number" min="0" step="any" name="bottomRight" aria-label="Нижний правый угол">
-                                  <input class="social-shape__bottomLeft" type="number" min="0" step="any" name="bottomLeft" aria-label="Нижний левый угол">
-                                </div>
-                                <button type="button" class="social-size__space-toggle social-shape__expand" aria-controls="shapeCorners" aria-expanded="false" aria-label="Скругления по углам">&#xE95F;</button>
-                                <button type="button" class="pe__x social-shape__clear" data-clear="radius" aria-label="Убрать скругления">&#xE66C;</button>
-                              </div>
+                            <div class="social-appearance__row" data-shape-property="background"><span class="pe__label">Фон</span><button type="button" class="social-shape__swatch" data-shape-picker="background" aria-label="Цвет фона" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor"><span class="pe__swatch social-shape__color" aria-hidden="true"></span><span class="social-shape__hex" hidden></span></button><button type="button" class="pe__x social-shape__clear" data-clear="background" aria-label="Сбросить: Цвет фона">&#xE66C;</button></div>
                               <div class="social-appearance__row social-shape__geometry social-shape__border" data-shape-property="border">
                                 <span class="pe__label">Границы</span>
                                 <button type="button" class="social-shape__swatch" data-shape-picker="border" aria-label="Цвет границы" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor" hidden><span class="pe__swatch social-shape__color" aria-hidden="true"></span></button>
@@ -457,8 +450,26 @@
                                 <button type="button" class="social-size__space-toggle social-shape__expand" aria-controls="shapeSides" aria-expanded="false" aria-label="Толщина по сторонам" hidden>&#xEBCE;</button>
                                 <button type="button" class="pe__x social-shape__clear" data-border-enabled="false" aria-label="Убрать границы" hidden>&#xE66C;</button>
                               </div>
-                            <div class="social-appearance__row" data-shape-property="background"><span class="pe__label">Фон</span><button type="button" class="social-shape__swatch" data-shape-picker="background" aria-label="Цвет фона" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor"><span class="pe__swatch social-shape__color" aria-hidden="true"></span><span class="social-shape__hex" hidden></span></button><button type="button" class="pe__x social-shape__clear" data-clear="background" aria-label="Сбросить: Цвет фона">&#xE66C;</button></div>
-                            <div class="social-appearance__row" data-shape-property="shadow"><span class="pe__label">Тень</span><button type="button" class="social-shape__swatch" data-shape-picker="shadow" aria-label="Цвет тени" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor" disabled><span class="pe__swatch social-shape__color" aria-hidden="true"></span></button><button type="button" class="pe__x social-shape__clear" data-clear="shadow" aria-label="Сбросить: Цвет тени">&#xE66C;</button></div>
+                              <div class="social-appearance__row social-shape__geometry" data-shape-property="radius">
+                                <span class="pe__label">Скругления</span>
+                                <label class="pe__num social-shape__radius">
+                                  <img src="assets/social-settings/shape-radius.svg" alt="" width="12" height="12">
+                                  <input class="pe__num-value" type="number" min="0" step="any" name="radius" aria-label="Скругление, пиксели">
+                                </label>
+                                <div class="social-shape__edges social-shape__corners" id="shapeCorners" hidden>
+                                  <img src="assets/social-settings/shape-corner-top.svg" alt="" width="16" height="16">
+                                  <img src="assets/social-settings/shape-corner-top.svg" class="social-shape__corner-tr" alt="" width="16" height="16">
+                                  <img src="assets/social-settings/shape-corner-bottom.svg" class="social-shape__corner-br" alt="" width="16" height="16">
+                                  <img src="assets/social-settings/shape-corner-bottom.svg" class="social-shape__corner-bl" alt="" width="16" height="16">
+                                  <input class="social-shape__topLeft" type="number" min="0" step="any" name="topLeft" aria-label="Верхний левый угол">
+                                  <input class="social-shape__topRight" type="number" min="0" step="any" name="topRight" aria-label="Верхний правый угол">
+                                  <input class="social-shape__bottomRight" type="number" min="0" step="any" name="bottomRight" aria-label="Нижний правый угол">
+                                  <input class="social-shape__bottomLeft" type="number" min="0" step="any" name="bottomLeft" aria-label="Нижний левый угол">
+                                </div>
+                                <button type="button" class="social-size__space-toggle social-shape__expand" aria-controls="shapeCorners" aria-expanded="false" aria-label="Скругления по углам">&#xE95F;</button>
+                                <button type="button" class="pe__x social-shape__clear" data-clear="radius" aria-label="Убрать скругления">&#xE66C;</button>
+                              </div>
+                            <div class="social-appearance__row" data-shape-property="shadow"><span class="pe__label">Тень</span><button type="button" class="social-shape__swatch" data-shape-picker="shadow" aria-label="Цвет тени" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor" disabled><span class="pe__swatch social-shape__color" aria-hidden="true"></span><span class="social-shape__hex" hidden></span></button><button type="button" class="pe__x social-shape__clear" data-clear="shadow" aria-label="Сбросить: Цвет тени">&#xE66C;</button></div>
                           </div>
                           <div class="pe__card social-appearance__card" data-requires-content="text">
                             <div class="social-appearance__row"><strong>Шрифт</strong><span class="social-shape__font-label">Основной текст</span></div>
@@ -486,10 +497,54 @@
                           </div>
                           </form>
                           <div class="pe__chips social-appearance__chips social-shape__chips" aria-label="Дополнительные свойства" hidden>
-                            <button type="button" class="chips chips--add chips--add-contrast" data-shape-chip="radius">Скругления</button>
-                            <button type="button" class="chips chips--add chips--add-contrast" data-shape-chip="border" data-shape-picker="border" data-border-enabled="true" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor">Границы</button>
                             <button type="button" class="chips chips--add chips--add-contrast" data-shape-chip="background" data-shape-picker="background" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor">Фон</button>
+                            <button type="button" class="chips chips--add chips--add-contrast" data-shape-chip="border" data-shape-picker="border" data-border-enabled="true" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor">Границы</button>
+                            <button type="button" class="chips chips--add chips--add-contrast" data-shape-chip="radius">Скругления</button>
                             <button type="button" class="chips chips--add chips--add-contrast" data-shape-chip="shadow">Тень</button>
+                          </div>
+                        </div>
+                      </section>
+                      <section class="social-style social-style--color-modes" id="socialDimensionMenu" role="dialog" aria-label="Режим размера" hidden>
+                        <button type="button" class="social-style__close close-button close-button--external close-button--size-m" aria-label="Закрыть"></button>
+                        <div class="social-style__mode-menu"></div>
+                      </section>
+                      <section class="pe social-shadow" id="socialShadow" role="dialog" aria-labelledby="socialShadowTitle" hidden>
+                        <header class="pe__head">
+                          <h2 class="pe__name pe__name--static" id="socialShadowTitle">Тень</h2>
+                          <div class="pe__cmds">
+                            <button type="button" class="pe__reset" aria-label="Сбросить тень" disabled>&#xE629;</button>
+                            <button type="button" class="pe__done" aria-label="Готово">&#xE75E;</button>
+                            <button type="button" class="pe__close" aria-label="Закрыть">&#xE66C;</button>
+                          </div>
+                        </header>
+                        <div class="pe__body">
+                          <div class="pe__pop-card">
+                            <div class="pe__slider-row">
+                              <span class="pe__label pe__label--pop">Цвет</span>
+                              <button type="button" class="social-shape__swatch" id="socialShadowColor" aria-label="Цвет тени" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialColor">
+                                <span class="pe__swatch social-shape__color" aria-hidden="true"></span><span class="social-shape__hex" hidden></span>
+                              </button>
+                            </div>
+                            <div class="pe__slider-row">
+                              <label class="pe__label pe__label--pop" for="socialShadowX">X</label>
+                              <input class="pe__slider" type="range" min="-10" max="10" data-shadow-range="x" aria-label="Смещение по X">
+                              <div class="pe__num pe__num--edge"><input class="pe__num-value" type="number" step="1" id="socialShadowX" data-shadow-value="x"></div>
+                            </div>
+                            <div class="pe__slider-row">
+                              <label class="pe__label pe__label--pop" for="socialShadowY">Y</label>
+                              <input class="pe__slider" type="range" min="-10" max="10" data-shadow-range="y" aria-label="Смещение по Y">
+                              <div class="pe__num pe__num--edge"><input class="pe__num-value" type="number" step="1" id="socialShadowY" data-shadow-value="y"></div>
+                            </div>
+                            <div class="pe__slider-row">
+                              <label class="pe__label pe__label--pop" for="socialShadowBlur">Блюр</label>
+                              <input class="pe__slider" type="range" min="0" max="10" data-shadow-range="blur" aria-label="Блюр тени">
+                              <div class="pe__num pe__num--edge"><input class="pe__num-value" type="number" min="0" step="1" id="socialShadowBlur" data-shadow-value="blur"></div>
+                            </div>
+                            <div class="pe__slider-row">
+                              <label class="pe__label pe__label--pop" for="socialShadowSpread">Размах</label>
+                              <input class="pe__slider" type="range" min="-10" max="10" data-shadow-range="spread" aria-label="Размах тени">
+                              <div class="pe__num pe__num--edge"><input class="pe__num-value" type="number" step="1" id="socialShadowSpread" data-shadow-value="spread"></div>
+                            </div>
                           </div>
                         </div>
                       </section>
@@ -507,7 +562,7 @@
                         </header>
                         <form class="pe__body" id="socialColorForm">
                           <div class="pe__card social-color__code">
-                            <span class="social-color__current" aria-hidden="true"></span>
+                            <button type="button" class="social-color__current" aria-label="Другой цвет" aria-controls="socialColorCustom" aria-expanded="false"></button>
                             <div class="social-color__editors">
                               <label class="social-color__format" for="socialColorHex">HEX<span aria-hidden="true">&#xE9AA;</span></label>
                               <div class="social-color__values">
@@ -527,7 +582,21 @@
                               </button>
                               <button type="button" class="btn btn--link btn--style-secondary btn--size-m" id="socialColorBrand" hidden><span class="btn__caption">Брендированный</span></button>
                             </div>
-                            <input class="pe__pop-native" name="nativeColor" type="color" tabindex="-1" aria-hidden="true">
+                          </div>
+                          <div class="pe__card social-color__custom" id="socialColorCustom" hidden>
+                            <div class="social-color__custom-head">
+                              <button type="button" class="pe__back" aria-label="Вернуться к палитре">&#xEB9E;</button>
+                              <strong>Другой цвет</strong>
+                            </div>
+                            <div class="social-color__controls">
+                              <button type="button" class="social-color__plane" aria-label="Насыщенность и яркость. Используйте клавиши со стрелками."><span aria-hidden="true"></span></button>
+                              <input class="social-color__hue" type="range" min="0" max="359" value="0" aria-label="Оттенок">
+                              <input class="social-color__alpha" type="range" min="0" max="100" value="100" aria-label="Непрозрачность">
+                            </div>
+                            <div class="social-color__history" hidden>
+                              <span>Ранее использовались</span>
+                              <div class="pe__palette" aria-label="Недавние цвета"></div>
+                            </div>
                           </div>
                         </form>
                       </section>
@@ -654,9 +723,27 @@
       </main>
 
       <!-- Правый сайдбар 56px — из проекта «Генерация дашборда» -->
-      <aside class="env-side">
+      <aside class="env-side rsb rsb--pinned" aria-label="Правый сайдбар">
+        <div class="rsb__panels">
+          <section class="rsb__panel rsb__panel--bare" id="widgetShopPanel" aria-labelledby="widgetShopTitle">
+            <div class="shop">
+              <header class="shop__head rsb__head">
+                <div class="rsb__title">
+                  <h2 class="rsb__name" id="widgetShopTitle">Виджеты</h2>
+                  <button type="button" class="shop__expand" aria-label="Категории"></button>
+                </div>
+                <label class="rsb__search"><input class="rsb__search-input" id="widgetShopSearch" type="search" placeholder="Найти" aria-label="Найти виджет"></label>
+              </header>
+              <div class="shop__body">
+                <div class="shop__list scroll-shadow scroll-shadow--bottom is-more-below" id="widgetShopList">
+                  <p id="widgetShopEmpty" hidden>Ничего не найдено</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
         <div class="env-side__nav">
-          <span class="env-side__i env-side__i--primary"><i class="g g--24">&#xEADD;</i></span>
+          <button type="button" class="rsb__item rsb__item--shop" id="widgetShopToggle" aria-label="Магазин виджетов" aria-controls="widgetShopPanel" aria-expanded="false"><span class="rsb__icon" aria-hidden="true">&#xEADD;</span></button>
           <span class="env-side__i"><i class="g g--20">&#xEBBC;</i></span>
           <span class="env-side__i"><i class="g g--20">&#xEBF9;</i></span>
           <span class="env-side__i"><i class="g g--24">&#xE94C;</i></span>
@@ -682,6 +769,29 @@
   <button type="button" class="tb__btn" data-item-command="more" aria-label="Ещё" aria-expanded="false" aria-controls="socialItemMore"><span class="tb__icon" aria-hidden="true">&#xEAB4;</span></button>
   <div class="pe__card social-item-toolbar__more" id="socialItemMore" hidden><a target="_blank" rel="noopener noreferrer">Открыть ссылку</a></div>
 </div>
+<template id="emptyCellTemplate">
+  <div class="foot__cell wg wg--style-success is-active" role="group" aria-label="Ячейка" tabindex="-1">
+    <div class="wg__content wg__empty">
+      <div class="wg__actions">
+        <button type="button" class="wg__action wg__action--cols" aria-label="Колонки"><span class="wg__action-caption">Колонки</span></button>
+        <button type="button" class="wg__action wg__action--widget" aria-label="Виджет" aria-controls="widgetShopPanel" aria-expanded="false"><span class="wg__action-caption">Виджет</span></button>
+        <button type="button" class="wg__action wg__action--rows" aria-label="Строки"><span class="wg__action-caption">Строки</span></button>
+      </div>
+    </div>
+    <button type="button" class="wg__plus wg__plus--up" aria-label="Добавить виджет сверху"></button>
+    <button type="button" class="wg__plus wg__plus--down" aria-label="Добавить виджет снизу"></button>
+    <button type="button" class="wg__plus wg__plus--left" aria-label="Добавить виджет слева"></button>
+    <button type="button" class="wg__plus wg__plus--right" aria-label="Добавить виджет справа"></button>
+    <div class="wg__toolbar">
+      <div class="tb tb--style-success" role="toolbar" aria-label="Ячейка">
+        <button type="button" class="tb__btn" aria-label="Назад"><span class="tb__icon" aria-hidden="true">&#xE9A9;</span></button>
+        <button type="button" class="tb__btn" aria-label="Общие настройки"><span class="tb__icon" aria-hidden="true">&#xE61B;</span></button>
+        <button type="button" class="tb__btn tb__btn--delete" aria-label="Удалить ячейку"><span class="tb__icon" aria-hidden="true">&#xEB72;</span></button>
+        <button type="button" class="tb__btn" aria-label="Ещё"><span class="tb__icon" aria-hidden="true">&#xEAB4;</span></button>
+      </div>
+    </div>
+  </div>
+</template>
 <template id="socialScenarioTemplate">
   <div class="df-card df-card--scen social-scenarios" id="socialScenarioGroups">
     <section aria-labelledby="socialAppearanceScenariosTitle">
@@ -715,6 +825,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=135"></script>
+<script src="app.js?v=156"></script>
 </body>
 </html>

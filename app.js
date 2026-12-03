@@ -70,6 +70,8 @@
   const socialAppearanceGap = $('socialAppearanceGap');
   const socialAppearanceGapRow = [...socialAppearanceSpacing.children];
   const socialColor = $('socialColor');
+  const socialShadow = $('socialShadow');
+  const shadowColorButton = $('socialShadowColor');
   const socialColorToggle = $('socialColorToggle');
   const socialItemColorControls = socialColorToggle.parentElement;
   const socialItemColorLabel = $('socialItemColorLabel');
@@ -113,6 +115,7 @@
   const socialListAdd = socialList.querySelector('.social-list__add');
   const demoContext = 'Контрагент.Контакты.Соцсети';
   const socialSize = $('socialSize');
+  const dimensionMenu = $('socialDimensionMenu');
   const socialSizeHeaderSteps = $('socialSizeHeaderSteps');
   const itemSizeButtons = [...document.querySelectorAll('[data-social-size-step]')];
   const socialSizeToggle = $('socialSizeToggle');
@@ -124,7 +127,7 @@
   const socialListReset = socialList.querySelector('.pe__reset');
   const socialItems = sel.querySelector('.social-items');
   let contextWidgetItems = [...socialItems.children];
-  constructor.append(socialList, socialAdd, socialSize, socialColor, socialItemToolbar);
+  constructor.append(socialList, socialAdd, socialSize, socialShadow, socialColor, socialItemToolbar, dimensionMenu);
   let selectedSocialItem = null;
   let widgetShape = {};
   let initialWidgetAppearance;
@@ -133,6 +136,8 @@
   let listDraft = [];
   let removedItem = null;
   let draftRemovedItem = null;
+  let originalManualList = [];
+  let manualListHasRemovals = false;
   let savedWidgetItems = null;
   let activeListTrigger = socialListToggle;
   let pinnedListLeft = null;
@@ -481,7 +486,7 @@
           if (state === 'active') cssValue = `color-mix(in srgb, ${cssValue} 80%, transparent)`;
         }
         if (name === 'background' && value === null) cssValue = 'transparent';
-        if (name === 'shadow') cssValue = value === null ? '0 0 transparent' : cssValue && '0 2px 6px ' + cssValue;
+        if (name === 'shadow') cssValue = value === null ? '0 0 transparent' : cssValue && shadowCSS(value, cssValue);
         item.style.setProperty(`--shape-${state}-${name}`, cssValue ? cssValue + unit : '');
       }
       const background = values.background === undefined ? shape?.rest?.background : values.background;
@@ -588,10 +593,9 @@
       const left = pinnedListLeft ?? (itemPanel
         ? Math.min(anchor.right - bounds.left + gap, constructor.clientWidth - popup.offsetWidth - gap)
         : sidePopupLeft(popup, toolbar, 6));
-      const anchorTop = toolbar.top - bounds.top - (itemPanel ? 0 : 2);
-      const finalTop = trigger === socialListToggle
-        ? fitPopupTop(popup, anchorTop - 10)
-        : sizeDrilledIn() ? settingsTop : fitSettingsTop(popup, anchorTop);
+      const anchorOffset = itemPanel ? 0 : trigger === socialListToggle ? 12 : 2;
+      const anchorTop = toolbar.top - bounds.top - anchorOffset;
+      const finalTop = sizeDrilledIn() ? settingsTop : fitSettingsTop(popup, anchorTop);
       const itemToolbar = socialItemToolbar.getBoundingClientRect();
       const overlapsToolbar = itemPanel && pinnedListLeft === null &&
         finalTop + bounds.top < itemToolbar.bottom && finalTop + bounds.top + popup.offsetHeight > itemToolbar.top &&
@@ -608,7 +612,9 @@
     positionSocialStyle();
     positionConstructorPopup(socialAdd, socialListAdd);
     positionSocialSize();
+    positionSocialShadow();
     positionSocialColor();
+    positionDimensionMenu();
   }
 
   function setPopupTrigger(trigger, open) {
@@ -685,7 +691,7 @@
     const bounds = constructor.getBoundingClientRect();
     const item = selectedSocialItem.getBoundingClientRect();
     const anchorTop = item.top - bounds.top;
-    const top = popup === socialSize ? fitSettingsTop(popup, anchorTop) : fitPopupTop(popup, anchorTop);
+    const top = popup === socialSize ? fitSettingsTop(popup, anchorTop) : keepColorTop(fitPopupTop(popup, anchorTop));
     const toolbar = socialItemToolbar.getBoundingClientRect();
     const anchor = top + bounds.top < toolbar.bottom ? toolbar : item;
     popup.style.left = sidePopupLeft(popup, anchor) + 'px';
@@ -699,10 +705,13 @@
     marginBlock: ['marginTop', 'marginBottom'],
   };
   const itemLayoutProperties = ['width', 'height', ...Object.values(spacingProperties).flat()];
-  const sizeFields = socialSizeForm.elements;
+  const sizeFields = Object.fromEntries([...socialSizeForm.elements].filter((field) => field.name).map((field) => [field.name, field]));
+  const spacingGrid = $('socialSpacingGrid');
   const widgetGapField = $('socialWidgetSizeGap');
   const sizeDimensions = socialSizeForm.querySelector('.social-size__dimensions');
   const sizeAxes = ['width', 'height'];
+  const dimensionModeLabels = { auto: 'по контенту', fill: 'заполнить', px: 'px' };
+  let activeDimensionTrigger = null;
   const sizeDimensionFields = Object.fromEntries([...sizeDimensions.querySelectorAll('input, select')].map((field) => [field.name, field]));
   const sizeReset = socialSize.querySelector('.pe__reset');
   const spacingToggles = Array.from(socialSizeForm.querySelectorAll('[data-spacing]'));
@@ -750,8 +759,15 @@
     const computed = target ? getComputedStyle(target) : null;
     const layout = activeSizeTrigger === itemToolbarSize ? itemLayouts.get(itemLayoutKey(appliedStyle))
       : itemSettings ? draftItemLayouts.get(itemLayoutKey(draftStyle)) : null;
-    resetSizeDimensions(target, layout, itemSettings);
+    resetSizeDimensions(target, layout);
     widgetGapField.value = parseFloat(getComputedStyle(socialItems).gap) || 0;
+    resetSpacingFields(computed, layout);
+    initialSize = new Map(new FormData(socialSizeForm));
+    for (const axis of sizeAxes) initialSize.set(axis + 'Mode', sizeDimensionFields[axis + 'Mode'].value);
+    sizeReset.disabled = true;
+  }
+
+  function resetSpacingFields(computed, layout) {
     for (const [field, [start, end]] of Object.entries(spacingProperties)) {
       const first = String(parseFloat(computed?.[start] ?? layout?.[start]) || 0);
       const second = String(parseFloat(computed?.[end] ?? layout?.[end]) || 0);
@@ -760,12 +776,9 @@
       writeSpacingPair(field, first, second);
       [start, end, field].forEach((name) => sizeFields[name].setCustomValidity(''));
     }
-    initialSize = new Map(new FormData(socialSizeForm));
-    for (const axis of sizeAxes) initialSize.set(axis + 'Mode', sizeDimensionFields[axis + 'Mode'].value);
-    sizeReset.disabled = true;
   }
 
-  function resetSizeDimensions(target, layout, itemSettings) {
+  function resetSizeDimensions(target, layout) {
     for (const axis of sizeAxes) {
       const field = sizeDimensionFields[axis];
       field.value = (axis === 'width' ? target?.offsetWidth : target?.offsetHeight)
@@ -773,12 +786,81 @@
       const value = target?.style[axis] || layout?.[axis];
       const mode = value === '100%' ? 'fill' : value ? 'px' : 'auto';
       const modeField = sizeDimensionFields[axis + 'Mode'];
-      modeField.disabled = sizeDimensions.parentElement === socialSizeForm;
-      modeField.querySelector('[value="fill"]').disabled = itemSettings;
       modeField.value = mode;
+      renderDimensionMode(modeField.nextElementSibling, mode);
       field.closest('.pe__dim').classList.toggle('pe__dim--auto', mode !== 'px');
     }
   }
+
+  function renderDimensionMode(button, mode) {
+    button.dataset.mode = mode;
+    button.textContent = dimensionModeLabels[mode];
+  }
+
+  function closeDimensionMenu(restoreFocus) {
+    if (!activeDimensionTrigger) return;
+    dimensionMenu.hidden = true;
+    setPopupTrigger(activeDimensionTrigger, false);
+    if (restoreFocus) activeDimensionTrigger.focus({ preventScroll: true });
+    activeDimensionTrigger = null;
+  }
+
+  function positionDimensionMenu() {
+    if (!activeDimensionTrigger) return;
+    const bounds = constructor.getBoundingClientRect();
+    const trigger = activeDimensionTrigger.getBoundingClientRect();
+    const panel = dimensionMenu.getBoundingClientRect();
+    const label = dimensionMenu.querySelector('button.social-style__option').firstElementChild.getBoundingClientRect();
+    const left = trigger.left - bounds.left - (label.left - panel.left);
+    const top = trigger.top + (trigger.height - label.height) / 2 - bounds.top - (label.top - panel.top);
+    dimensionMenu.style.left = Math.max(8, Math.min(left, constructor.clientWidth - dimensionMenu.offsetWidth - 8)) + 'px';
+    dimensionMenu.style.top = fitPopupTop(dimensionMenu, top) + 'px';
+  }
+
+  function openDimensionMenu(trigger) {
+    if (activeDimensionTrigger === trigger) {
+      closeDimensionMenu(true);
+      return;
+    }
+    closeDimensionMenu(false);
+    closeSocialStyle(false);
+    closeSocialColor(false);
+    closeSocialShadow(false);
+    const width = trigger.dataset.sizeMode === 'width';
+    const options = [['px', 'фиксированная (px)'], ['auto', 'по контенту (auto)']];
+    if (width) {
+      options.splice(1, 0, ['percent', 'относительная (%)']);
+      options.push(['fill', 'заполнить']);
+    }
+    const axisLabel = width ? 'ширину' : 'высоту';
+    const createOption = ([mode, text]) => {
+      const option = document.createElement('button');
+      option.className = 'social-style__option';
+      option.type = 'button';
+      option.setAttribute('aria-disabled', 'true');
+      option.setAttribute('aria-pressed', String(mode === trigger.dataset.mode));
+      const label = document.createElement('span');
+      label.textContent = text;
+      option.append(label);
+      return option;
+    };
+    const heading = document.createElement('div');
+    heading.className = 'social-dimension-menu__heading';
+    heading.textContent = 'Добавить';
+    dimensionMenu.lastElementChild.replaceChildren(...options.map(createOption), heading,
+      createOption(['min', 'Min ' + axisLabel]), createOption(['max', 'Max ' + axisLabel]));
+    dimensionMenu.setAttribute('aria-label', width ? 'Режим ширины' : 'Режим высоты');
+    activeDimensionTrigger = trigger;
+    dimensionMenu.hidden = false;
+    setPopupTrigger(trigger, true);
+    positionDimensionMenu();
+    dimensionMenu.querySelector('.social-style__close').focus({ preventScroll: true });
+  }
+
+  for (const trigger of constructor.querySelectorAll('[data-size-mode]')) {
+    trigger.addEventListener('click', () => openDimensionMenu(trigger));
+  }
+  dimensionMenu.querySelector('.social-style__close').addEventListener('click', () => closeDimensionMenu(true));
 
   function readSizeDimensions(layout, initial) {
     for (const axis of sizeAxes) {
@@ -796,6 +878,7 @@
 
   function closeSocialSize(restoreFocus, save = true) {
     if (socialSize.hidden) return;
+    closeDimensionMenu(false);
     const drilledIn = sizeDrilledIn();
     if (save && socialSizeForm.checkValidity()) saveSocialSize(false);
     socialSize.hidden = true;
@@ -835,7 +918,7 @@
     socialSize.hidden = false;
     setPopupTrigger(trigger, true);
     positionSocialSize();
-    sizeFields.width.focus({ preventScroll: true });
+    socialSize.focus({ preventScroll: true });
   }
   socialSizeToggle.addEventListener('click', openSocialSize);
   socialItemSizeToggle.addEventListener('click', openSocialSize);
@@ -858,7 +941,9 @@
   sizeDimensions.addEventListener('input', ({ target }) => {
     if (sizeAxes.includes(target.name)) sizeDimensionFields[target.name + 'Mode'].value = 'px';
     for (const axis of sizeAxes) {
-      sizeDimensionFields[axis].closest('.pe__dim').classList.toggle('pe__dim--auto', sizeDimensionFields[axis + 'Mode'].value !== 'px');
+      const modeField = sizeDimensionFields[axis + 'Mode'];
+      renderDimensionMode(modeField.nextElementSibling, modeField.value);
+      sizeDimensionFields[axis].closest('.pe__dim').classList.toggle('pe__dim--auto', modeField.value !== 'px');
     }
   });
   socialSizeForm.addEventListener('submit', (event) => {
@@ -913,6 +998,16 @@
 
   const colorFields = socialColorForm.elements;
   const colorReset = socialColor.querySelector('.pe__reset');
+  const defaultShadow = { hex: '#000000', opacity: 6, x: 0, y: 0, blur: 8, spread: 0 };
+  const customColorPanel = $('socialColorCustom');
+  const colorPreviewButton = socialColor.querySelector('.social-color__current');
+  const colorPlane = customColorPanel.querySelector('.social-color__plane');
+  const hueSlider = customColorPanel.querySelector('.social-color__hue');
+  const alphaSlider = customColorPanel.querySelector('.social-color__alpha');
+  const recentColors = [];
+  let pickerHue = 0;
+  let pickerSaturation = 0;
+  let pickerValue = 0;
   const defaultSocialColor = getComputedStyle(sel).getPropertyValue('--social-default-color').trim();
   const pageAccent = getComputedStyle(sel).getPropertyValue('--page-accent').trim();
   const colorPresets = [pageAccent, defaultSocialColor, '#000000', '#999999', '#8991a9', '#2562aa', '#5a49ab', '#cc3d00', '#c2140a', '#298e3c'];
@@ -961,6 +1056,13 @@
     }
   }
 
+  let socialColorTop = Infinity;
+
+  function keepColorTop(top) {
+    socialColorTop = Math.min(socialColorTop, top);
+    return socialColorTop;
+  }
+
   function positionSocialColor() {
     if (socialColor.hidden) return;
     const bounds = constructor.getBoundingClientRect();
@@ -970,7 +1072,7 @@
     if (activeColorTrigger.dataset.widgetColor) {
       const bottom = Math.min(bounds.bottom, document.documentElement.clientHeight);
       socialColor.style.left = anchor.left - bounds.left + 'px';
-      socialColor.style.top = Math.min(anchor.top, bottom - socialColor.offsetHeight) - bounds.top + 'px';
+      socialColor.style.top = keepColorTop(Math.min(anchor.top, bottom - socialColor.offsetHeight) - bounds.top) + 'px';
       return;
     }
     if (styleSwatch) {
@@ -980,11 +1082,11 @@
       const top = anchor.top + anchor.height / 2 - (current.top - panel.top) - current.height / 2;
       if (socialColor.parentElement === document.body) {
         socialColor.style.left = window.scrollX + Math.max(4, Math.min(left, window.innerWidth - panel.width - 4)) + 'px';
-        socialColor.style.top = window.scrollY + Math.max(4, Math.min(top, window.innerHeight - panel.height - 4)) + 'px';
+        socialColor.style.top = keepColorTop(window.scrollY + Math.max(4, Math.min(top, window.innerHeight - panel.height - 4))) + 'px';
         return;
       }
       socialColor.style.left = Math.max(0, Math.min(left - bounds.left, constructor.clientWidth - socialColor.offsetWidth)) + 'px';
-      socialColor.style.top = Math.max(0, Math.min(top - bounds.top, constructor.clientHeight - socialColor.offsetHeight)) + 'px';
+      socialColor.style.top = keepColorTop(Math.max(0, Math.min(top - bounds.top, constructor.clientHeight - socialColor.offsetHeight))) + 'px';
       return;
     }
     if (activeColorTrigger === itemToolbarColor) {
@@ -996,13 +1098,13 @@
       const left = Math.min(anchor.left - bounds.left, constructor.clientWidth - socialColor.offsetWidth);
       const top = toolbar.top - bounds.top - socialColor.offsetHeight - 4;
       socialColor.style.left = Math.max(0, left) + 'px';
-      socialColor.style.top = Math.max(0, top) + 'px';
+      socialColor.style.top = keepColorTop(Math.max(0, top)) + 'px';
       return;
     }
     const left = Math.min(anchor.left - bounds.left - offset, constructor.clientWidth - socialColor.offsetWidth);
     const top = Math.min(anchor.top - bounds.top - offset, constructor.clientHeight - socialColor.offsetHeight);
     socialColor.style.left = Math.max(0, left) + 'px';
-    socialColor.style.top = Math.max(0, top) + 'px';
+    socialColor.style.top = keepColorTop(Math.max(0, top)) + 'px';
   }
 
   let initialSocialColor;
@@ -1015,6 +1117,8 @@
       return;
     }
     socialColor.hidden = true;
+    socialColorTop = Infinity;
+    showCustomColor(false);
     if (socialColor.parentElement !== constructor) constructor.append(socialColor);
     setPopupTrigger(activeColorTrigger, false);
     if (restoreFocus) (activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch ? activeStyleTrigger : activeColorTrigger).focus({ preventScroll: true });
@@ -1032,6 +1136,7 @@
     colorFields.hex.value = branded ? '#00000' : color.hex.toUpperCase();
     colorFields.opacity.value = color.opacity;
     previewSocialColorFields();
+    if (!customColorPanel.hidden && !branded) syncCustomColor(color);
   }
 
   function readSocialColorFields() {
@@ -1054,6 +1159,7 @@
 
   function socialColorResetValue() {
     const widgetProperty = activeColorTrigger.dataset.widgetColor;
+    if (activeColorTrigger === shadowColorButton || (widgetProperty ?? activeColorTrigger.dataset.shapePicker) === 'shadow') return defaultShadow;
     if (widgetProperty) return { hex: widgetProperty === 'border' ? '#d0d4d7' : '#ffffff', opacity: 100 };
     return activeColorTrigger.dataset.shapePicker && draftItemColor
       ? draftItemColor : { hex: defaultSocialColor, opacity: 100 };
@@ -1061,10 +1167,21 @@
 
   function normalizeSocialColor(color) {
     return color.hex === defaultSocialColor && color.opacity === 100 &&
-      !activeColorTrigger.dataset.shapePicker && !activeColorTrigger.dataset.widgetColor ? null : color;
+      activeColorTrigger !== shadowColorButton && !activeColorTrigger.dataset.shapePicker && !activeColorTrigger.dataset.widgetColor ? null : color;
   }
 
   function applySocialColor(color, restoreFocus = true) {
+    if (!customColorPanel.hidden && color?.hex) {
+      const previous = recentColors.findIndex(({ hex, opacity }) => hex === color.hex && opacity === color.opacity);
+      if (previous !== -1) recentColors.splice(previous, 1);
+      recentColors.unshift(color);
+      recentColors.length = Math.min(recentColors.length, 6);
+    }
+    if (activeColorTrigger === shadowColorButton) {
+      closeSocialColor(restoreFocus, false);
+      applyShadowEditor({ ...shadowEditorValue, ...color });
+      return;
+    }
     const widgetProperty = activeColorTrigger.dataset.widgetColor;
     if (widgetProperty) {
       closeSocialColor(false, false);
@@ -1148,10 +1265,11 @@
     const property = trigger.dataset.shapePicker || widgetProperty;
     const shapeTitles = { border: 'Границы', background: 'Фон', shadow: 'Тень', text: 'Текст', icon: 'Иконка' };
     $('socialColorTitle').textContent = shapeTitles[property] ?? 'Цвет';
-    const activeColor = widgetProperty ? widgetShape[widgetProperty] ?? socialColorResetValue() : property
+    const activeColor = trigger === shadowColorButton ? shadowEditorValue :
+      widgetProperty ? widgetShape[widgetProperty] ?? socialColorResetValue() : property
       ? { hex: trigger.dataset.hex || socialColorResetValue().hex, opacity: Number(trigger.dataset.opacity ?? 100) }
       : (fromToolbar ? itemColor : draftItemColor) ?? socialColorResetValue();
-    const brandAvailable = hasWidgetAppearance() && !property;
+    const brandAvailable = hasWidgetAppearance() && !property && trigger !== shadowColorButton;
     $('socialColorBrand').hidden = !brandAvailable;
     updateSocialColorFields(activeColor, brandAvailable && sel.dataset.colorMode === 'brand');
     initialSocialColor = readSocialColorFields();
@@ -1184,23 +1302,121 @@
   socialStyleSingleColorSwatch.addEventListener('click', openSocialColor);
   socialColorToggle.addEventListener('click', openSocialColor);
   for (const trigger of socialShapeForm.querySelectorAll('.social-shape__swatch')) {
-    trigger.addEventListener('click', openSocialColor);
+    trigger.addEventListener('click', trigger.dataset.shapePicker === 'shadow' ? openSocialShadow : openSocialColor);
   }
   socialColor.querySelector('.pe__close').addEventListener('click', () => closeSocialColor(true));
   colorReset.addEventListener('click', () => updateSocialColorFields(socialColorResetValue()));
   $('socialColorBrand').addEventListener('click', () => applySocialColor({ hex: null, opacity: colorFields.opacity.validity.valid ? colorFields.opacity.valueAsNumber : 100 }));
-  $('socialColorOther').addEventListener('click', () => {
-    const nativeColor = colorFields.nativeColor;
-    nativeColor.value = readSocialColorFields()?.hex ?? defaultSocialColor;
-    if (nativeColor.showPicker) nativeColor.showPicker();
-    else nativeColor.click();
+  function showCustomColor(open) {
+    customColorPanel.hidden = !open;
+    socialColor.querySelector('.social-color__presets').hidden = open;
+    colorPreviewButton.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const current = readSocialColorFields();
+    const color = current?.hex ? current : {
+      hex: draftItemColor?.hex ?? itemColor?.hex ?? defaultSocialColor,
+      opacity: current?.opacity ?? 100,
+    };
+    if (colorFields.hex.disabled) updateSocialColorFields(color);
+    syncCustomColor(color);
+    const history = customColorPanel.querySelector('.social-color__history');
+    history.hidden = recentColors.length === 0;
+    history.querySelector('.pe__palette').replaceChildren(...recentColors.map((recent) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pe__swatch';
+      button.setAttribute('aria-label', `${recent.hex.toUpperCase()}, ${recent.opacity}%`);
+      button.style.setProperty('--pe-color', socialColorValue(recent));
+      button.addEventListener('click', () => updateSocialColorFields(recent));
+      return button;
+    }));
+    positionSocialColor();
+    colorPlane.focus({ preventScroll: true });
+  }
+
+  function drawCustomColor(hex, opacity) {
+    customColorPanel.style.setProperty('--picker-hue', `hsl(${pickerHue} 100% 50%)`);
+    customColorPanel.style.setProperty('--picker-color', hex);
+    customColorPanel.style.setProperty('--picker-x', `${pickerSaturation * 100}%`);
+    customColorPanel.style.setProperty('--picker-y', `${(1 - pickerValue) * 100}%`);
+    hueSlider.value = Math.min(359, Math.round(pickerHue));
+    alphaSlider.value = opacity;
+  }
+
+  function syncCustomColor({ hex, opacity }) {
+    const [red, green, blue] = hex.slice(1).match(/../g).map((channel) => parseInt(channel, 16) / 255);
+    pickerValue = Math.max(red, green, blue);
+    const spread = pickerValue - Math.min(red, green, blue);
+    pickerSaturation = pickerValue ? spread / pickerValue : 0;
+    if (spread) {
+      const sector = pickerValue === red ? (green - blue) / spread
+        : pickerValue === green ? 2 + (blue - red) / spread : 4 + (red - green) / spread;
+      pickerHue = (sector * 60 + 360) % 360;
+    }
+    drawCustomColor(hex, opacity);
+  }
+
+  function changeCustomColor() {
+    const channel = (offset) => {
+      const sector = (offset + pickerHue / 60) % 6;
+      const coefficient = Math.max(0, Math.min(sector, 4 - sector, 1));
+      return Math.round(255 * pickerValue * (1 - pickerSaturation * coefficient)).toString(16).padStart(2, '0');
+    };
+    const hex = '#' + [5, 3, 1].map(channel).join('');
+    colorFields.hex.value = hex.toUpperCase();
+    colorFields.opacity.value = alphaSlider.value;
+    drawCustomColor(hex, alphaSlider.value);
+    previewSocialColorFields();
+  }
+
+  $('socialColorOther').addEventListener('click', () => showCustomColor(true));
+  colorPreviewButton.addEventListener('click', () => {
+    if (customColorPanel.hidden) showCustomColor(true);
+  });
+  customColorPanel.querySelector('.pe__back').addEventListener('click', () => {
+    showCustomColor(false);
+    positionSocialColor();
+    $('socialColorOther').focus({ preventScroll: true });
+  });
+  const clampColor = (value) => Math.min(1, Math.max(0, value));
+  function selectPlaneColor(event) {
+    const bounds = colorPlane.getBoundingClientRect();
+    pickerSaturation = clampColor((event.clientX - bounds.left) / bounds.width);
+    pickerValue = clampColor(1 - (event.clientY - bounds.top) / bounds.height);
+    changeCustomColor();
+  }
+  colorPlane.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    colorPlane.setPointerCapture(event.pointerId);
+    selectPlaneColor(event);
+  });
+  colorPlane.addEventListener('pointermove', (event) => {
+    if (colorPlane.hasPointerCapture(event.pointerId)) selectPlaneColor(event);
+  });
+  colorPlane.addEventListener('keydown', (event) => {
+    const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] };
+    const step = steps[event.key];
+    if (!step) return;
+    event.preventDefault();
+    pickerSaturation = clampColor(pickerSaturation + step[0] / 100);
+    pickerValue = clampColor(pickerValue + step[1] / 100);
+    changeCustomColor();
+  });
+  hueSlider.addEventListener('input', () => {
+    pickerHue = hueSlider.valueAsNumber;
+    changeCustomColor();
+  });
+  alphaSlider.addEventListener('input', () => {
+    const color = readSocialColorFields();
+    colorFields.opacity.value = alphaSlider.value;
+    if (color?.hex) drawCustomColor(color.hex, alphaSlider.value);
+    previewSocialColorFields();
   });
   socialColorForm.addEventListener('input', ({ target }) => {
-    if (target === colorFields.nativeColor) {
-      setPickerBrand(false);
-      colorFields.hex.value = target.value.toUpperCase();
-    }
+    if (target !== colorFields.hex && target !== colorFields.opacity) return;
     previewSocialColorFields();
+    const color = readSocialColorFields();
+    if (color?.hex && !customColorPanel.hidden) syncCustomColor(color);
   });
   socialColorForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1286,6 +1502,8 @@
     restoreWidgetItems();
     draftRemovedItem = removedItem;
     listDraft = readListEntries(socialItems.children);
+    originalManualList = listDraft.map((entry) => ({ ...entry }));
+    manualListHasRemovals = false;
     socialListContext.value = sel.dataset.context ?? demoContext;
     setSocialListContext(socialListContext.value, true);
   }
@@ -1307,8 +1525,14 @@
   }
 
   function removeListItem(entry) {
-    if (draftRemovedItem) return;
-    draftRemovedItem = takeListItem(listDraft, entry);
+    if (socialListContext.value) {
+      if (draftRemovedItem) return;
+      draftRemovedItem = takeListItem(listDraft, entry);
+    } else {
+      if (listDraft.length <= 1) return;
+      takeListItem(listDraft, entry);
+      manualListHasRemovals = true;
+    }
     renderSocialList();
     updateWidgetDimensions();
     socialListAdd.focus({ preventScroll: true });
@@ -1322,6 +1546,13 @@
   }
 
   function addListItem() {
+    if (!socialListContext.value && manualListHasRemovals) {
+      listDraft = originalManualList.map((entry) => ({ ...entry }));
+      manualListHasRemovals = false;
+      renderSocialList();
+      updateWidgetDimensions();
+      return;
+    }
     if (!draftRemovedItem || socialListContext.value) {
       openSocialAdd();
       return;
@@ -1352,10 +1583,13 @@
         .filter((entry) => manualNetworks.has(entry.button.dataset.network))
         .map((entry) => ({ ...entry, button: entry.button.cloneNode(true) }));
       draftRemovedItem = null;
+      originalManualList = listDraft.map((entry) => ({ ...entry }));
+      manualListHasRemovals = false;
     }
     if (!hadContext && bound) {
       listDraft = readListEntries(contextWidgetItems);
       draftRemovedItem = null;
+      manualListHasRemovals = false;
       socialItems.replaceChildren(...contextWidgetItems);
       const content = currentItemContent();
       for (const button of contextWidgetItems) {
@@ -1404,7 +1638,7 @@
     const allowContextAdd = bound && itemScenario === 'always-add';
     socialListManual.hidden = bound && itemScenario === 'hide-with-context';
     socialListAdd.hidden = bound && !allowContextAdd;
-    socialListAdd.setAttribute('aria-haspopup', draftRemovedItem && !bound ? 'false' : 'dialog');
+    socialListAdd.setAttribute('aria-haspopup', !bound && (manualListHasRemovals || draftRemovedItem) ? 'false' : 'dialog');
     socialListRows.replaceChildren();
     listDraft.forEach((entry) => {
       const readonly = bound && !(entry.manual && allowContextAdd);
@@ -1494,9 +1728,10 @@
     remove.className = 'social-list__remove';
     remove.textContent = '\uE65C';
     remove.setAttribute('aria-label', 'Удалить · ' + label);
-    remove.disabled = Boolean(draftRemovedItem);
+    remove.disabled = Boolean(socialListContext.value && draftRemovedItem);
     remove.addEventListener('click', () => removeListItem(entry));
-    actions.append(open, remove);
+    actions.append(open);
+    if (socialListContext.value || listDraft.length > 1) actions.append(remove);
 
     const editActions = document.createElement('div');
     editActions.className = 'social-list__actions social-list__actions--edit';
@@ -1642,15 +1877,7 @@
       const property = swatch.dataset.shapePicker;
       const value = values[property] || defaults[property];
       const color = typeof value === 'string' ? { hex: value, opacity: 100 } : value;
-      swatch.classList.toggle('is-empty', !color);
-      swatch.style.setProperty('--pe-color', socialColorValue(color));
-      swatch.dataset.hex = color?.hex ?? '';
-      swatch.dataset.opacity = color?.opacity ?? 100;
-      const code = swatch.querySelector('.social-shape__hex');
-      if (code) {
-        code.textContent = color?.hex.toUpperCase() ?? '';
-        code.hidden = !color;
-      }
+      renderPropertySwatch(swatch, color, property);
     }
     for (const button of socialShapeSettings.querySelectorAll('[data-shape-state]')) {
       button.setAttribute('aria-pressed', String(button.dataset.shapeState === shapeState));
@@ -1671,6 +1898,119 @@
     }
     shapeChips.hidden = [...shapeChips.children].every((chip) => chip.hidden);
   }
+
+  function renderPropertySwatch(swatch, color, property) {
+    swatch.classList.toggle('is-empty', !color);
+    swatch.dataset.hex = color?.hex ?? '';
+    swatch.dataset.opacity = color?.opacity ?? 100;
+    const circle = swatch.querySelector('.social-shape__color');
+    const alpha = Boolean(color && property === 'shadow' && color.opacity < 100);
+    circle.classList.toggle('pe__swatch--alpha', alpha);
+    circle.style.setProperty('--pe-color', alpha ? color.hex : socialColorValue(color));
+    circle.style.setProperty('--pe-alpha', alpha ? color.opacity + '%' : '');
+    const code = swatch.querySelector('.social-shape__hex');
+    if (!code) return;
+    swatch.style.setProperty('--swatch-selected-color', socialColorValue(color));
+    const opacity = alpha ? ', ' + color.opacity / 100 : '';
+    code.textContent = color ? color.hex.toUpperCase() + opacity : '';
+    code.hidden = !color;
+  }
+
+  let activeShadowTrigger = null;
+  let shadowEditorValue;
+  let initialShadow;
+  const shadowSliders = [...socialShadow.querySelectorAll('[data-shadow-range]')];
+  const shadowNumbers = Object.fromEntries([...socialShadow.querySelectorAll('[data-shadow-value]')]
+    .map((input) => [input.dataset.shadowValue, input]));
+  const shadowReset = socialShadow.querySelector('.pe__reset');
+
+  function shadowCSS(shadow, color = socialColorValue(shadow)) {
+    const { x = 0, y = 0, blur = 8, spread = 0 } = shadow;
+    return `${x}px ${y}px ${blur}px ${spread}px ${color}`;
+  }
+
+  function positionSocialShadow() {
+    if (!activeShadowTrigger || socialShadow.hidden) return;
+    const bounds = constructor.getBoundingClientRect();
+    const anchor = activeShadowTrigger.getBoundingClientRect();
+    const panel = socialShadow.getBoundingClientRect();
+    const swatch = shadowColorButton.getBoundingClientRect();
+    const left = Math.min(anchor.left - bounds.left - (swatch.left - panel.left),
+      constructor.clientWidth - socialShadow.offsetWidth - 8);
+    socialShadow.style.left = Math.max(8, left) + 'px';
+    socialShadow.style.top = fitPopupTop(socialShadow, anchor.top - bounds.top - (swatch.top - panel.top)) + 'px';
+  }
+
+  function renderShadowEditor(editing = null) {
+    renderPropertySwatch(shadowColorButton, shadowEditorValue, 'shadow');
+    for (const slider of shadowSliders) {
+      const { shadowRange: name } = slider.dataset;
+      const number = shadowNumbers[name];
+      slider.value = shadowEditorValue[name];
+      const min = Number(slider.min);
+      slider.style.setProperty('--p', (slider.valueAsNumber - min) / (Number(slider.max) - min) * 100 + '%');
+      if (number !== editing) number.value = shadowEditorValue[name];
+    }
+    shadowReset.disabled = Object.keys(defaultShadow).every((key) => shadowEditorValue[key] === initialShadow[key]);
+  }
+
+  function openSocialShadow({ currentTarget: trigger }) {
+    if (trigger === activeShadowTrigger) {
+      closeSocialShadow(true);
+      return;
+    }
+    closeSocialShadow(false);
+    closeSocialColor(false);
+    closeSocialStyle(false);
+    const widget = trigger.dataset.widgetColor || editingWidgetAppearance();
+    const states = draftItemShapes?.get(itemLayoutKey(draftStyle));
+    const value = widget ? widgetShape.shadow : states?.[shapeState]?.shadow ?? states?.rest?.shadow;
+    const color = trigger.dataset.hex
+      ? { hex: trigger.dataset.hex, opacity: Number(trigger.dataset.opacity) } : defaultShadow;
+    activeShadowTrigger = trigger;
+    initialShadow = { ...defaultShadow, ...value, hex: color.hex, opacity: color.opacity };
+    shadowEditorValue = initialShadow;
+    renderShadowEditor();
+    socialShadow.hidden = false;
+    setPopupTrigger(trigger, true);
+    positionSocialShadow();
+    shadowColorButton.focus({ preventScroll: true });
+  }
+
+  function applyShadowEditor(shadow, editing) {
+    shadowEditorValue = shadow;
+    if (activeShadowTrigger.dataset.widgetColor) {
+      widgetShape = { ...widgetShape, shadow };
+      renderWidgetProperties();
+      applyWidgetAppearance();
+    } else {
+      editShapeFields({ shadow });
+      renderShapeFields();
+    }
+    renderShadowEditor(editing);
+  }
+
+  function closeSocialShadow(restoreFocus) {
+    if (!activeShadowTrigger) return;
+    if (activeColorTrigger === shadowColorButton) closeSocialColor(false);
+    socialShadow.hidden = true;
+    setPopupTrigger(activeShadowTrigger, false);
+    if (restoreFocus) activeShadowTrigger.focus({ preventScroll: true });
+    activeShadowTrigger = null;
+  }
+
+  shadowColorButton.addEventListener('click', openSocialColor);
+  socialShadow.querySelector('.pe__done').addEventListener('click', () => closeSocialShadow(true));
+  socialShadow.querySelector('.pe__close').addEventListener('click', () => closeSocialShadow(true));
+  shadowReset.addEventListener('click', () => applyShadowEditor(initialShadow));
+  socialShadow.addEventListener('input', ({ target }) => {
+    const key = target.dataset.shadowRange ?? target.dataset.shadowValue;
+    if (!key || !target.validity.valid || !Number.isFinite(target.valueAsNumber)) return;
+    applyShadowEditor({ ...shadowEditorValue, [key]: target.valueAsNumber }, target);
+  });
+  socialShadow.addEventListener('change', ({ target }) => {
+    if (target.dataset.shadowValue) renderShadowEditor();
+  });
 
   function readShapeColor(color, opacity = 1) {
     if (/^#[0-9a-f]{6}$/i.test(color)) return { hex: color, opacity: Math.round(opacity * 100) };
@@ -1713,7 +2053,8 @@
       const common = $('socialShapeCommon');
       common.append($('socialCompactStyle'), ...socialContentRow);
       common.hidden = false;
-      shapeChips.before(sizeDimensions);
+      shapeChips.before(sizeDimensions, spacingGrid);
+      spacingGrid.classList.add('pe__card');
       shapeLayoutEntry = new Map(draftItemLayouts);
       refreshShapeSize();
     }
@@ -1748,13 +2089,13 @@
     style.borderWidth = borderEnabled ? shapeBorderWidths(widgetShape, 1).map((width) => width + 'px').join(' ') : '';
     style.borderColor = borderEnabled && border ? socialColorValue(border) : '';
     style.backgroundColor = background ? socialColorValue(background) : '';
-    style.boxShadow = shadow ? '0 2px 6px ' + socialColorValue(shadow) : '';
+    style.boxShadow = shadow ? shadowCSS(shadow) : '';
     updateColorModeControls();
     updateWidgetDimensions();
     positionSocialPopups();
   }
 
-  for (const source of socialShapeForm.querySelectorAll('.social-shape__geometry')) {
+  for (const source of socialShapeForm.querySelectorAll('[data-shape-property]')) {
     const row = source.cloneNode(true);
     row.dataset.widgetProperty = source.dataset.shapeProperty;
     for (const control of row.querySelectorAll('[id]')) {
@@ -1765,8 +2106,10 @@
     if (swatch) {
       swatch.dataset.widgetColor = swatch.dataset.shapePicker;
       delete swatch.dataset.shapePicker;
+      if (row.dataset.widgetProperty === 'shadow') swatch.disabled = false;
     }
-    widgetProperties.lastElementChild.before(row);
+    row.querySelector('.social-shape__clear').dataset.widgetClear = row.dataset.widgetProperty;
+    widgetProperties.append(row);
   }
 
   function renderWidgetProperties() {
@@ -1786,10 +2129,7 @@
       row.hidden = !enabled;
       widgetAppearanceChips.querySelector(`[data-widget-chip="${property}"]`).hidden = Boolean(enabled) && appearanceScenario === 'flexbe';
       const swatch = row.querySelector('[data-widget-color]');
-      if (swatch && enabled) {
-        renderSocialColor(swatch, widgetShape[property]);
-        swatch.style.setProperty('--pe-color', socialColorValue(widgetShape[property]));
-      }
+      if (swatch) renderPropertySwatch(swatch, widgetShape[property], property);
       hasProperties ||= Boolean(enabled);
     }
     widgetProperties.hidden = appearanceScenario !== 'flexbe' || !hasProperties;
@@ -1802,10 +2142,11 @@
       openSocialColor({ currentTarget: chip });
       return;
     }
-    widgetShape = { ...widgetShape, radius: '0' };
+    const { widgetChip: property } = chip.dataset;
+    widgetShape = { ...widgetShape, [property]: property === 'shadow' ? defaultShadow : '0' };
     renderWidgetProperties();
     applyWidgetAppearance();
-    widgetProperties.querySelector('[name="radius"]').focus({ preventScroll: true });
+    widgetProperties.querySelector(property === 'shadow' ? '[data-widget-color="shadow"]' : '[name="radius"]').focus({ preventScroll: true });
   });
 
   widgetProperties.addEventListener('click', ({ target }) => {
@@ -1815,7 +2156,8 @@
     updateShapeStrokeMenu(widgetProperties, lineButton);
     if (lineButton) return;
     if (button.dataset.widgetColor) {
-      openSocialColor({ currentTarget: button });
+      const open = button.dataset.widgetColor === 'shadow' ? openSocialShadow : openSocialColor;
+      open({ currentTarget: button });
       return;
     }
     if (button.matches('.social-shape__expand')) {
@@ -1852,6 +2194,8 @@
 
   function closeSocialShape(restoreFocus) {
     if (socialShapeSettings.hidden) return;
+    closeDimensionMenu(false);
+    closeSocialShadow(false);
     if (activeColorTrigger.dataset.shapePicker) closeSocialColor(false);
     if (activeShapeTrigger === socialAppearanceToggle) {
       closeSocialStyle(false);
@@ -1859,6 +2203,8 @@
       socialAppearanceToggle.after(...socialContentRow);
       $('socialShapeCommon').hidden = true;
       socialSizeForm.prepend(sizeDimensions);
+      widgetGapField.closest('.social-size__gap').before(spacingGrid);
+      spacingGrid.classList.remove('pe__card');
     }
     socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = true;
     socialShapeSettings.hidden = true;
@@ -1896,8 +2242,29 @@
   }
 
   function refreshShapeSize() {
-    resetSizeDimensions(itemSizeTarget(), draftItemLayouts.get(itemLayoutKey(draftStyle)), true);
+    const target = itemSizeTarget();
+    const layout = draftItemLayouts.get(itemLayoutKey(draftStyle));
+    resetSizeDimensions(target, layout);
+    resetSpacingFields(target ? getComputedStyle(target) : null, layout);
   }
+
+  spacingGrid.addEventListener('input', ({ target }) => {
+    if (spacingGrid.parentElement !== socialShapeSettings || !target.name) return;
+    const properties = spacingProperties[target.name] ?? [target.name];
+    const raw = properties.length === 2 ? readSpacingPair(target.value) : [target.value.trim()];
+    const values = raw.map(Number);
+    const isPadding = target.name.startsWith('padding');
+    if (values.some((value, index) => !raw[index] || !Number.isFinite(value) || (isPadding && value < 0))) return;
+    const key = itemLayoutKey(draftStyle);
+    const layout = { ...draftItemLayouts.get(key) };
+    properties.forEach((property, index) => { layout[property] = values[index] + 'px'; });
+    draftItemLayouts.set(key, layout);
+    renderWidgetStyle(draftStyle);
+    resetSizeDimensions(itemSizeTarget(), layout);
+  });
+  spacingGrid.addEventListener('change', () => {
+    if (spacingGrid.parentElement === socialShapeSettings) refreshShapeSize();
+  });
 
   sizeDimensions.addEventListener('input', ({ target }) => {
     if (sizeDimensions.parentElement !== socialShapeSettings || !target.validity.valid) return;
@@ -1970,6 +2337,7 @@
       openSocialColor({ currentTarget: chip });
       return;
     }
+    if (property === 'shadow') editShapeFields({ shadow: defaultShadow });
     if (property === 'border') {
       if (draftItemColorMode !== 'brand') {
         openSocialColor({ currentTarget: chip });
@@ -2036,6 +2404,7 @@
 
   function closeSocialAppearance(restoreFocus) {
     if (socialAppearance.hidden) return;
+    closeSocialShadow(false);
     if (isAppearanceStyleTrigger(activeStyleTrigger) || [socialContentToggle, socialIconPositionToggle].includes(activeStyleTrigger)) closeSocialStyle(false);
     closeSocialColor();
     $('socialListTitle').textContent = generalSettingsTitle();
@@ -2068,8 +2437,10 @@
 
   function closeSocialList(restoreFocus) {
     if (socialList.hidden) return;
+    closeDimensionMenu(false);
     closeSocialAdd(false);
     closeSocialColor();
+    closeSocialShadow(false);
     closeSocialAppearance(false);
     closeSocialShape(false);
     if (activeStyleTrigger !== socialStyleToggle) closeSocialStyle(false);
@@ -2131,7 +2502,7 @@
       const summary = $('social' + axis + 'Summary');
       const value = sel.style[axis.toLowerCase()];
       summary.firstElementChild.textContent = sel['offset' + axis];
-      summary.lastElementChild.textContent = value === '100%' ? 'заполнить' : value ? 'px' : 'по контенту';
+      renderDimensionMode(summary.lastElementChild, value === '100%' ? 'fill' : value ? 'px' : 'auto');
     }
   }
 
@@ -2421,6 +2792,148 @@
     positionItemToolbar();
   }
 
+  function closeWidgetEditors() {
+    closeSocialSize(false);
+    closeSocialList(false);
+    closeSocialAdd(false);
+    closeSocialStyle(false);
+    closeSocialColor(false);
+    showItemToolbar(null);
+  }
+
+  const widgetShopToggle = $('widgetShopToggle');
+  const widgetShopPanel = $('widgetShopPanel');
+  const widgetShopList = $('widgetShopList');
+  const widgetShopSearch = $('widgetShopSearch');
+  const widgetShopPointer = document.createElement('span');
+  widgetShopPointer.className = 'shop__pointer';
+  widgetShopPointer.setAttribute('aria-hidden', 'true');
+  const widgetGroups = [
+    ['', [['Колонки', 0xEAEE], ['Строки', 0xEAC3], ['Сетка', 0xEA80]]],
+    ['Базовые', [
+      ['Текст', 0xEAC9], ['Изображение', 0xE9A3], ['Видео', 0xE929], ['Заголовок', 0xEBD3],
+      ['Кнопка', 0xEB7E], ['Разделитель', 0xEAE5],
+    ]],
+    ['Контакты', [
+      ['Телефон', 0xE636], ['E-mail', 0xE65E], ['Соцсети', 0xEB5C, 'social'],
+      ['Ссылки на мобильные приложения', 0xE637],
+    ]],
+    ['Сайт', [
+      ['Логотип', 0xEABA], ['Навигация', 0xEA90], ['Смена языка', 0xEBA0], ['Поле ввода', 0xEC11],
+      ['Выбор региона', 0xEA95], ['Бонусы пользователя', 0xEB57], ['Пользовательские данные', 0xEA44],
+      ['Персональные данные', 0xE91D], ['Авторизация', 0xEAAA], ['Профиль', 0xE632],
+      ['Вставка HTML', 0xE6C5], ['Карта', 0xEA95],
+    ]],
+    ['Элементы ввода', [
+      ['Время', 0xE68D], ['Дата', 0xE6C4], ['Дата и время', 0xE6C4], ['Деньги', 0xE641],
+      ['Период', 0xE9EB], ['СНИЛС', 0xEAA2], ['Текст', 0xEC12], ['Телефон', 0xE636],
+      ['ФИО', 0xE6F7], ['Число', 0xEAAF], ['Радиогруппа', 0xE6C7], ['Группа флагов', 0xE66D],
+    ]],
+  ];
+
+  for (const [title, widgets] of widgetGroups) {
+    const section = document.createElement('section');
+    const grid = document.createElement('div');
+    grid.className = 'shop__grid shop__grid--' + (title ? 'medium' : 'small');
+    if (title) {
+      section.className = 'shop__section';
+      const heading = document.createElement('h3');
+      heading.className = 'shop__section-title';
+      heading.textContent = title;
+      section.append(heading);
+    }
+    for (const [name, glyph, widget] of widgets) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'shop__widget shop__widget--' + (title ? 'medium' : 'small');
+      button.title = name;
+      button.setAttribute('aria-label', name);
+      if (widget) button.dataset.shopWidget = widget;
+      else button.setAttribute('aria-disabled', 'true');
+      const icon = document.createElement('span');
+      icon.className = 'shop__widget-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = String.fromCodePoint(glyph);
+      const caption = document.createElement('span');
+      caption.className = 'shop__widget-name';
+      caption.textContent = name;
+      button.append(icon, caption);
+      if (widget === 'social') button.append(widgetShopPointer);
+      grid.append(button);
+    }
+    section.append(grid);
+    widgetShopList.append(section);
+  }
+
+  let widgetShopTrigger = null;
+
+  function filterWidgetShop() {
+    const normalize = (value) => value.toLocaleLowerCase('ru').replace(/[\s.]+/g, '');
+    const query = normalize(widgetShopSearch.value);
+    const sections = widgetShopList.querySelectorAll('section');
+    for (const section of sections) {
+      const widgets = [...section.querySelectorAll('.shop__widget')];
+      for (const widget of widgets) widget.hidden = !normalize(widget.title).includes(query);
+      section.hidden = widgets.every((widget) => widget.hidden);
+    }
+    $('widgetShopEmpty').hidden = [...sections].some((section) => !section.hidden);
+  }
+
+  function closeWidgetShop(restoreFocus) {
+    if (!widgetShopTrigger) return;
+    widgetShopPanel.classList.remove('is-open');
+    widgetShopPointer.classList.remove('is-near');
+    widgetShopToggle.classList.remove('is-active');
+    widgetShopToggle.setAttribute('aria-expanded', 'false');
+    widgetShopTrigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) widgetShopTrigger.focus({ preventScroll: true });
+    widgetShopTrigger = null;
+  }
+
+  function toggleWidgetShop({ currentTarget: trigger }) {
+    if (widgetShopTrigger) {
+      closeWidgetShop(false);
+      trigger.focus({ preventScroll: true });
+      return;
+    }
+    closeWidgetEditors();
+    widgetShopTrigger = trigger;
+    widgetShopToggle.classList.add('is-active');
+    widgetShopToggle.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-expanded', 'true');
+    widgetShopPanel.classList.add('is-open');
+    widgetShopSearch.value = '';
+    filterWidgetShop();
+    widgetShopSearch.focus({ preventScroll: true });
+  }
+
+  widgetShopToggle.addEventListener('click', toggleWidgetShop);
+  document.addEventListener('pointermove', ({ clientX, clientY, pointerType }) => {
+    if (!widgetShopTrigger || pointerType === 'touch' || !widgetShopPointer.offsetWidth) return;
+    const bounds = widgetShopPointer.getBoundingClientRect();
+    const padding = 18 * bounds.width / widgetShopPointer.offsetWidth;
+    widgetShopPointer.classList.toggle('is-near',
+      clientX >= bounds.left - padding && clientX <= bounds.right + padding &&
+      clientY >= bounds.top - padding && clientY <= bounds.bottom + padding);
+  });
+  widgetShopSearch.addEventListener('input', filterWidgetShop);
+  widgetShopList.addEventListener('click', ({ target }) => {
+    if (!target.closest('[data-shop-widget="social"]')) return;
+    constructor.querySelector('.foot__cell')?.replaceWith(sel);
+    closeWidgetShop(false);
+    updateWidgetDimensions();
+    socialGeneralToggle.focus({ preventScroll: true });
+  });
+
+  $('socialDelete').addEventListener('click', () => {
+    closeWidgetShop(false);
+    closeWidgetEditors();
+    const cell = $('emptyCellTemplate').content.firstElementChild.cloneNode(true);
+    cell.querySelector('.wg__action--widget').addEventListener('click', toggleWidgetShop);
+    sel.replaceWith(cell);
+    cell.focus({ preventScroll: true });
+  });
+
   socialItems.addEventListener('click', ({ target, detail }) => {
     const item = target.closest('.social-item');
     if (!hasInPlaceEditing() || !item) return;
@@ -2589,6 +3102,13 @@
   });
 
   document.addEventListener('pointerdown', (event) => {
+    if (activeDimensionTrigger) {
+      if (dimensionMenu.contains(event.target)) return;
+      if (!activeDimensionTrigger.contains(event.target)) closeDimensionMenu(false);
+    }
+    if (widgetShopTrigger && !event.target.closest('#widgetShopPanel, #widgetShopToggle, .foot__cell .wg__action--widget')) {
+      closeWidgetShop(false);
+    }
     if (!event.target.closest('.social-shape__stroke')) {
       updateShapeStrokeMenu(widgetProperties);
       updateShapeStrokeMenu(socialShapeForm);
@@ -2596,6 +3116,8 @@
     if (event.target.closest('.social-scenarios')) return;
     const insideColor = !socialColor.hidden && socialColor.contains(event.target);
     if (!insideColor && !activeColorTrigger.contains(event.target)) closeSocialColor();
+    const insideShadow = !socialShadow.hidden && socialShadow.contains(event.target);
+    if (!insideShadow && !insideColor && !activeShadowTrigger?.contains(event.target)) closeSocialShadow(false);
     const insideStyle = !socialStyle.hidden && socialStyle.contains(event.target);
     if (!insideStyle && !insideColor && !activeStyleTrigger.contains(event.target)) {
       closeSocialStyle(false);
@@ -2607,7 +3129,7 @@
     const insideDrillIn = sizeDrilledIn() && insideSize;
     const selectsItem = hasInPlaceEditing() && socialItems.contains(event.target) && event.target.closest('.social-item');
     if (!socialList.hidden && !socialList.contains(event.target) && !activeListTrigger.contains(event.target) &&
-        !socialAdd.contains(event.target) && !insideColor && !insideStyle && !insideDrillIn &&
+        !socialAdd.contains(event.target) && !insideShadow && !insideColor && !insideStyle && !insideDrillIn &&
         !socialItemToolbar.contains(event.target) && !selectsItem) {
       closeSocialList(false);
     }
@@ -2615,18 +3137,29 @@
       closeSocialSize(false);
     }
     if (!socialItems.contains(event.target) && !event.target.closest('.social-item-toolbar') &&
-        !insideColor && !insideStyle && !insideSize && !socialList.contains(event.target)) {
+        !insideShadow && !insideColor && !insideStyle && !insideSize && !socialList.contains(event.target)) {
       showItemToolbar(null);
     }
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (socialColor.hidden && socialStyle.hidden && socialAdd.hidden && socialList.hidden && socialSize.hidden) {
+    if (activeDimensionTrigger) {
+      event.preventDefault();
+      closeDimensionMenu(true);
+      return;
+    }
+    if (widgetShopTrigger) {
+      event.preventDefault();
+      closeWidgetShop(true);
+      return;
+    }
+    if (socialColor.hidden && socialShadow.hidden && socialStyle.hidden && socialAdd.hidden && socialList.hidden && socialSize.hidden) {
       if (!socialItemToolbar.hidden) showItemToolbar(null);
       return;
     }
     event.preventDefault();
     if (!socialColor.hidden) closeSocialColor(true);
+    else if (!socialShadow.hidden) closeSocialShadow(true);
     else if (!socialSize.hidden) closeSocialSize(true);
     else if (!socialStyle.hidden) closeSocialStyle(true);
     else if (!socialAdd.hidden) closeSocialAdd(true);
