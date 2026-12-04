@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=175">
+<link rel="stylesheet" href="styles.css?v=177">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -794,14 +794,38 @@
 </template>
 <template id="socialScenarioTemplate">
   <div class="df-card df-card--scen social-scenarios" id="socialScenarioGroups">
-    <section aria-labelledby="socialAppearanceScenariosTitle">
-      <h2 class="df-group" id="socialAppearanceScenariosTitle">Настройка оформления</h2>
-      <div class="df-options" role="radiogroup" aria-labelledby="socialAppearanceScenariosTitle">
-        <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="flexbe" checked><span>Почти как у Flexbe</span></label>
+    <div class="df-options" role="radiogroup" aria-label="Состояние демки">
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoState" value="empty"><span>Пустое</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoState" value="typical" checked><span>Типовое=Максимальное</span></label>
+    </div>
+    <div class="df-options" id="socialEmptyScenarios" role="radiogroup" aria-label="Сценарии пустого состояния" hidden>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="widgetShopToggle"><span>Добавление виджета из магазина</span></label>
+    </div>
+    <div class="df-options" id="socialTypicalScenarios" role="radiogroup" aria-label="Сценарии типового состояния">
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialListToggle"><span>Окно списка соцсетей</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialStyleToggle"><span>Выбор стиля</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialToolbarColorToggle"><span>Окно выбора цвета</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialSizeToggle"><span>Окно размера</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialGeneralToggle"><span>Общие настройки</span></label>
+      <label class="social-scenarios__option social-scenarios__option--nested" id="socialAdvancedScenario" hidden><input type="radio" name="socialDemoDetail" value="socialAppearanceToggle"><span>Расширенная настройка стиля</span></label>
+    </div>
+    <section data-social-typical-group aria-labelledby="socialListScenariosTitle">
+      <h2 class="df-group" id="socialListScenariosTitle">Список соцсетей</h2>
+      <div class="df-options" role="radiogroup" aria-labelledby="socialListScenariosTitle">
+        <label class="social-scenarios__option"><input type="radio" name="socialDemoListMode" value="context" checked><span>Из контекста</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialDemoListMode" value="manual"><span>Ручная настройка</span></label>
       </div>
     </section>
+    <section data-social-typical-group aria-labelledby="socialColorScenariosTitle">
+      <h2 class="df-group" id="socialColorScenariosTitle">Стиль оформления</h2>
+      <div class="df-options" role="radiogroup" aria-labelledby="socialColorScenariosTitle">
+        <label class="social-scenarios__option"><input type="radio" name="socialDemoColorMode" value="custom" checked><span>Свой цвет (Палитра)</span></label>
+        <label class="social-scenarios__option"><input type="radio" name="socialDemoColorMode" value="brand"><span>Брендированный</span></label>
+      </div>
+    </section>
+    <input type="radio" name="socialAppearanceScenario" value="flexbe" checked hidden>
   </div>
-  <details class="df-card df-card--scen social-scenarios" id="socialScenarioArchive">
+  <details class="df-card df-card--scen social-scenarios" id="socialScenarioArchive" hidden>
     <summary class="df-group" id="socialArchiveScenariosTitle">Архив сценариев</summary>
     <div class="df-options" role="group" aria-labelledby="socialArchiveScenariosTitle">
       <label class="social-scenarios__option"><input type="radio" name="socialAppearanceScenario" value="in-place"><span>Настройка по месту</span></label>
@@ -825,6 +849,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=157"></script>
+<script src="app.js?v=162"></script>
 </body>
 </html>

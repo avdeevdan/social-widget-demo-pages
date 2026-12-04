@@ -1172,6 +1172,14 @@
       activeColorTrigger !== shadowColorButton && !activeColorTrigger.dataset.shapePicker && !activeColorTrigger.dataset.widgetColor ? null : color;
   }
 
+  function setSocialColorMode(mode, toolbar) {
+    draftItemColorMode = mode;
+    if (toolbar) itemColorMode = mode;
+    sel.dataset.colorMode = mode;
+    updateColorModeControls();
+    renderWidgetStyle(toolbar ? appliedStyle : draftStyle);
+  }
+
   function applySocialColor(color, restoreFocus = true) {
     if (!customColorPanel.hidden && color?.hex) {
       const previous = recentColors.findIndex(({ hex, opacity }) => hex === color.hex && opacity === color.opacity);
@@ -1216,12 +1224,8 @@
       (styleSwatch && activeStyleTrigger === socialStyleToggle);
     if (hasWidgetAppearance()) {
       const branded = color?.hex === null;
-      draftItemColorMode = branded ? 'brand' : 'custom';
-      if (toolbar) itemColorMode = draftItemColorMode;
       if (branded) color = { hex: (toolbar ? itemColor : draftItemColor)?.hex ?? defaultSocialColor, opacity: color.opacity };
-      sel.dataset.colorMode = draftItemColorMode;
-      updateColorModeControls();
-      renderWidgetStyle(toolbar ? appliedStyle : draftStyle);
+      setSocialColorMode(branded ? 'brand' : 'custom', toolbar);
       if (styleSwatch && !socialStyle.hidden) {
         renderAppearanceStyleMenu(toolbar ? appliedStyle : draftStyle, draftItemColorMode);
       }
@@ -2921,20 +2925,26 @@
   widgetShopSearch.addEventListener('input', filterWidgetShop);
   widgetShopList.addEventListener('click', ({ target }) => {
     if (!target.closest('[data-shop-widget="social"]')) return;
-    constructor.querySelector('.foot__cell')?.replaceWith(sel);
-    closeWidgetShop(false);
-    updateWidgetDimensions();
+    restoreSocialWidget();
     socialGeneralToggle.focus({ preventScroll: true });
   });
 
-  $('socialDelete').addEventListener('click', () => {
+  function restoreSocialWidget() {
+    closeWidgetShop(false);
+    constructor.querySelector('.foot__cell')?.replaceWith(sel);
+    updateWidgetDimensions();
+  }
+
+  function removeSocialWidget() {
+    if (!sel.isConnected) return;
     closeWidgetShop(false);
     closeWidgetEditors();
     const cell = $('emptyCellTemplate').content.firstElementChild.cloneNode(true);
     cell.querySelector('.wg__action--widget').addEventListener('click', toggleWidgetShop);
     sel.replaceWith(cell);
     cell.focus({ preventScroll: true });
-  });
+  }
+  $('socialDelete').addEventListener('click', removeSocialWidget);
 
   socialItems.addEventListener('click', ({ target, detail }) => {
     const item = target.closest('.social-item');
@@ -3108,7 +3118,7 @@
       if (dimensionMenu.contains(event.target)) return;
       if (!activeDimensionTrigger.contains(event.target)) closeDimensionMenu(false);
     }
-    if (widgetShopTrigger && !event.target.closest('#widgetShopPanel, #widgetShopToggle, .foot__cell .wg__action--widget')) {
+    if (widgetShopTrigger && !event.target.closest('#widgetShopPanel, #widgetShopToggle, .foot__cell .wg__action--widget, #socialScenarioGroups')) {
       closeWidgetShop(false);
     }
     if (!event.target.closest('.social-shape__stroke')) {
@@ -3219,6 +3229,7 @@
   const frame = DemoFrame.mount({
     stage: $('stage'),
     top: 4,
+    devices: [{ id: 'monitor', icon: 'monitor', size: '1600×900', name: 'монитор' }],
     fixedScale: 1,   // демо всегда 1:1 — одинаково в любом браузере; в маленьком окне страница прокручивается
     onScale: () => {
       // сдвиг сцены — в целые физические пиксели, чтобы тонкие линии не размывались
@@ -3249,7 +3260,16 @@
           },
         ],
       },
-      { label: 'Develop' },
+      {
+        label: 'Develop',
+        name: 'Сухоручкин Андрей',
+        links: [
+          {
+            title: 'Проект',
+            href: 'https://stage.sbis.ru/uuid/01a1c042-4e95-76cc-8503-f28b52825961/page/stage-main',
+          },
+        ],
+      },
     ],
   });
   const scenarios = $('socialScenarioTemplate').content.cloneNode(true);
@@ -3385,6 +3405,96 @@
   });
 
   const widgetColumn = sel.parentElement;
+  const scenarioGroups = $('socialScenarioGroups');
+  const emptyScenarios = $('socialEmptyScenarios');
+  const typicalScenarios = $('socialTypicalScenarios');
+  const typicalGroups = scenarioGroups.querySelectorAll('[data-social-typical-group]');
+  const advancedScenario = $('socialAdvancedScenario');
+  const shortcutOptions = scenarioGroups.querySelectorAll('[name="socialDemoShortcut"]');
+
+  function currentDemoShortcut() {
+    if (!sel.isConnected) return widgetShopTrigger ? widgetShopToggle : null;
+    if (!socialSize.hidden) return socialSizeToggle;
+    if (!socialColor.hidden && activeColorTrigger === socialToolbarColorToggle) return socialToolbarColorToggle;
+    if (!socialStyle.hidden && activeStyleTrigger === socialStyleToggle) return socialStyleToggle;
+    if (socialList.hidden) return null;
+    if (activeListTrigger === socialGeneralToggle && (!socialShapeSettings.hidden || !socialAppearance.hidden)) {
+      return socialAppearanceToggle;
+    }
+    return activeListTrigger;
+  }
+
+  function syncDemoScenarios() {
+    const empty = !sel.isConnected;
+    const shortcut = currentDemoShortcut();
+    const advanced = shortcut === socialAppearanceToggle;
+    const parentShortcut = advanced ? socialGeneralToggle : shortcut;
+    emptyScenarios.hidden = !empty;
+    typicalScenarios.hidden = empty;
+    for (const group of typicalGroups) group.hidden = empty;
+    scenarioGroups.querySelector(`[name="socialDemoState"][value="${empty ? 'empty' : 'typical'}"]`).checked = true;
+    for (const option of shortcutOptions) option.checked = option.value === parentShortcut?.id;
+    advancedScenario.hidden = parentShortcut !== socialGeneralToggle;
+    advancedScenario.querySelector('input').checked = advanced;
+
+    const context = shortcut === socialListToggle ? socialListContext.value : sel.dataset.context ?? demoContext;
+    const listMode = context ? 'context' : 'manual';
+    const colorMode = sel.dataset.colorMode === 'brand' ? 'brand' : 'custom';
+    scenarioGroups.querySelector(`[name="socialDemoListMode"][value="${listMode}"]`).checked = true;
+    scenarioGroups.querySelector(`[name="socialDemoColorMode"][value="${colorMode}"]`).checked = true;
+  }
+
+  function openDemoShortcut(trigger) {
+    const current = currentDemoShortcut();
+    if (current === trigger) return;
+    if (trigger === socialAppearanceToggle && current === socialGeneralToggle) {
+      trigger.click();
+      return;
+    }
+    if (trigger === socialGeneralToggle && current === socialAppearanceToggle) {
+      socialListBack.click();
+      return;
+    }
+    closeWidgetShop(false);
+    closeWidgetEditors();
+    trigger.click();
+  }
+
+  scenarioGroups.addEventListener('change', ({ target }) => {
+    if (target.name !== 'socialDemoState') return;
+    if (target.value === 'empty') removeSocialWidget();
+    else restoreSocialWidget();
+    syncDemoScenarios();
+    target.focus({ preventScroll: true });
+  });
+  scenarioGroups.addEventListener('click', ({ target }) => {
+    if (target.closest('[hidden]')) return;
+    if (target.name === 'socialDemoShortcut' || target.name === 'socialDemoDetail') {
+      openDemoShortcut($(target.value));
+    } else if (target.name === 'socialDemoListMode') {
+      openDemoShortcut(socialListToggle);
+      setSocialListContext(target.value === 'context' ? demoContext : '', true);
+    } else if (target.name === 'socialDemoColorMode') {
+      if (hasWidgetAppearance() && target.value !== sel.dataset.colorMode) {
+        closeWidgetEditors();
+        setSocialColorMode(target.value, true);
+        renderSocialColor(socialColorToggle, itemColor);
+        renderItemColor(itemColor);
+      }
+      openDemoShortcut(socialStyleToggle);
+    } else return;
+    syncDemoScenarios();
+  });
+
+  const scenarioObserver = new MutationObserver(syncDemoScenarios);
+  scenarioObserver.observe(widgetColumn, { childList: true });
+  scenarioObserver.observe(sel, { attributes: true, attributeFilter: ['data-context', 'data-color-mode'] });
+  scenarioObserver.observe(widgetShopToggle, { attributes: true, attributeFilter: ['aria-expanded'] });
+  for (const element of [socialList, socialStyle, socialSize, socialColor, socialAppearance, socialShapeSettings, socialListClearContext]) {
+    scenarioObserver.observe(element, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  syncDemoScenarios();
+
   const presetClasses = [...new Set([...socialStyle.querySelectorAll('.social-style__option')]
     .filter((option) => option.dataset.styleClasses || option.firstElementChild?.classList.contains('btn'))
     .flatMap(styleClasses))];
@@ -3516,6 +3626,7 @@
     restoreDemoState(defaultDemoState);
     recentColors.length = 0;
     archive.open = false;
+    syncDemoScenarios();
     header.setZoom(100);
     toBottom();
     demoHistory.splice(1);
