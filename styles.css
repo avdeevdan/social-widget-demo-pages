@@ -160,7 +160,7 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .g--20{width:24px;height:24px;font-family:"cbuc-icons";font-size:20px}
 .g--24{width:24px;height:24px;font-family:"cbuc-icons24";font-size:24px}
 .env-side{flex:none;width:56px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0 var(--o-2xs) var(--o-s)}
-.env-side__nav{display:flex;flex-direction:column;align-items:center;gap:var(--o-3xs)}
+.env-side__nav{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--o-3xs)}
 .env-side__i{display:flex;padding:var(--o-m);border-radius:var(--r-s);color:var(--icon);cursor:pointer}
 .env-side__i:hover{background:var(--navigation-hover_background-color,#f9f9f9)}
 .env-side:has(#widgetShopPanel.is-open) { z-index: 104; }
@@ -194,6 +194,20 @@ body.is-resizing{cursor:ew-resize;user-select:none}
   pointer-events: none;
 }
 #widgetShopPanel .shop__pointer.is-near { visibility: hidden; }
+.shop-click-pointer {
+  position: absolute;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  background: url("assets/social-menu/shop-pointer.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.shop-click-pointer--cell { top: 50%; left: calc(50% + 7px); }
+.shop-click-pointer--toolbar { top: 18px; right: 18px; transform: scaleX(-1); }
+.stage:not(:has(.foot__cell)) .shop-click-pointer--toolbar,
+.stage:has(#widgetShopPanel.is-open) .shop-click-pointer,
+#widgetShopToggle:hover + .shop-click-pointer,
+.foot__cell:has(.wg__action--widget:hover) .shop-click-pointer--cell { visibility: hidden; }
 #widgetShopEmpty { padding-block: var(--offset-offset_s); color: var(--text-label_text-color); }
 /* «три точки» в правом сайдбаре: свой ховер — иконка @secondary_icon-color, круглая подложка @pale-color */
 .env-side__i--more{width:32px;height:32px;padding:0;margin:calc(var(--offset-offset_st,10px) - 2px) 0 0;align-items:center;justify-content:center}

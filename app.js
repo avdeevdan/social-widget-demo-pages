@@ -2924,16 +2924,11 @@
   });
   widgetShopSearch.addEventListener('input', filterWidgetShop);
   widgetShopList.addEventListener('click', ({ target }) => {
-    if (!target.closest('[data-shop-widget="social"]')) return;
-    restoreSocialWidget();
+    if (!target.closest('[data-shop-widget="social"]') || sel.isConnected) return;
+    closeWidgetShop(false);
+    restoreDemoState(defaultDemoState);
     socialGeneralToggle.focus({ preventScroll: true });
   });
-
-  function restoreSocialWidget() {
-    closeWidgetShop(false);
-    constructor.querySelector('.foot__cell')?.replaceWith(sel);
-    updateWidgetDimensions();
-  }
 
   function removeSocialWidget() {
     if (!sel.isConnected) return;
@@ -3265,8 +3260,8 @@
         name: 'Сухоручкин Андрей',
         links: [
           {
-            title: 'Проект',
-            href: 'https://stage.sbis.ru/uuid/01a1c042-4e95-76cc-8503-f28b52825961/page/stage-main',
+            title: 'Согласование макета',
+            href: 'https://online.saby.ru/opendoc.html?guid=01a1b06f-2bc3-762b-a7f9-e9bf7451deb8&client=3',
           },
         ],
       },
@@ -3425,19 +3420,20 @@
   }
 
   function syncDemoScenarios() {
-    const empty = !sel.isConnected;
+    const cell = !sel.isConnected;
     const shortcut = currentDemoShortcut();
+    const context = shortcut === socialListToggle ? socialListContext.value : sel.dataset.context ?? demoContext;
+    const empty = cell || (!context && socialItems.children.length === 1);
     const advanced = shortcut === socialAppearanceToggle;
     const parentShortcut = advanced ? socialGeneralToggle : shortcut;
-    emptyScenarios.hidden = !empty;
-    typicalScenarios.hidden = empty;
-    for (const group of typicalGroups) group.hidden = empty;
+    emptyScenarios.hidden = !cell;
+    typicalScenarios.hidden = cell;
+    for (const group of typicalGroups) group.hidden = cell;
     scenarioGroups.querySelector(`[name="socialDemoState"][value="${empty ? 'empty' : 'typical'}"]`).checked = true;
     for (const option of shortcutOptions) option.checked = option.value === parentShortcut?.id;
     advancedScenario.hidden = parentShortcut !== socialGeneralToggle;
     advancedScenario.querySelector('input').checked = advanced;
 
-    const context = shortcut === socialListToggle ? socialListContext.value : sel.dataset.context ?? demoContext;
     const listMode = context ? 'context' : 'manual';
     const colorMode = sel.dataset.colorMode === 'brand' ? 'brand' : 'custom';
     scenarioGroups.querySelector(`[name="socialDemoListMode"][value="${listMode}"]`).checked = true;
@@ -3462,14 +3458,26 @@
 
   scenarioGroups.addEventListener('change', ({ target }) => {
     if (target.name !== 'socialDemoState') return;
-    if (target.value === 'empty') removeSocialWidget();
-    else restoreSocialWidget();
+    closeWidgetShop(false);
+    closeWidgetEditors();
+    restoreDemoState(defaultDemoState);
+    if (target.value === 'empty') {
+      const firstNetwork = socialItems.firstElementChild.cloneNode(true);
+      socialItems.replaceChildren(firstNetwork);
+      sel.dataset.context = '';
+      updateSocialListToggle('');
+      updateWidgetDimensions();
+      socialListToggle.click();
+    }
     syncDemoScenarios();
     target.focus({ preventScroll: true });
   });
   scenarioGroups.addEventListener('click', ({ target }) => {
     if (target.closest('[hidden]')) return;
-    if (target.name === 'socialDemoShortcut' || target.name === 'socialDemoDetail') {
+    if (target.name === 'socialDemoState' && target.value === 'empty' && sel.isConnected &&
+        sel.dataset.context === '' && socialItems.children.length === 1) {
+      openDemoShortcut(socialListToggle);
+    } else if (target.name === 'socialDemoShortcut' || target.name === 'socialDemoDetail') {
       openDemoShortcut($(target.value));
     } else if (target.name === 'socialDemoListMode') {
       openDemoShortcut(socialListToggle);
@@ -3488,6 +3496,7 @@
 
   const scenarioObserver = new MutationObserver(syncDemoScenarios);
   scenarioObserver.observe(widgetColumn, { childList: true });
+  scenarioObserver.observe(socialItems, { childList: true });
   scenarioObserver.observe(sel, { attributes: true, attributeFilter: ['data-context', 'data-color-mode'] });
   scenarioObserver.observe(widgetShopToggle, { attributes: true, attributeFilter: ['aria-expanded'] });
   for (const element of [socialList, socialStyle, socialSize, socialColor, socialAppearance, socialShapeSettings, socialListClearContext]) {
