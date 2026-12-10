@@ -84,7 +84,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
 .page{width:1400px;max-width:100%;height:100%;background:#fff;border-radius:var(--r-s) var(--r-s) 0 0;overflow:hidden}
 .page__scroll{height:100%;overflow:hidden}   /* прокрутки нет: страница стоит в позиции подвала */
 .page__scroll::-webkit-scrollbar{display:none}
-.page__inner{min-height:100%}
+.page__inner{min-height:100%;--page-content-inset:146px}
 /* ресайзеры ширины страницы (Figma «Универсальный адаптив в конструкторе», dragWidth): поле 16px вплотную к странице,
    в покое — серая «кнопка» 4×30; по наведению и при перетаскивании — линия 3px (info, 24%) и кнопка 8×40 (info, 50%) */
 .drag{position:absolute;top:0;bottom:0;width:16px;cursor:default;z-index:2}
@@ -100,7 +100,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
 body.is-resizing{cursor:ew-resize;user-select:none}
 
 /* ---------- Содержимое страницы ---------- */
-.hero{padding:56px 146px 0;color:#000}
+.hero{padding:56px var(--page-content-inset) 0;color:#000}
 .hero__title{font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.4px}
 .hero__text{margin-top:12px;max-width:640px;font-size:16px;line-height:24px;color:#4a4f5c}
 .hero__form{margin-top:28px;display:flex;gap:16px}
@@ -122,22 +122,22 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .logo{display:inline-block;width:18px;height:18px;border:1px solid #b8bcc6;border-radius:3px}
 
 /* ---------- Подвал: вложенные стеки (.stk). Рамка контейнера — border самого div ---------- */
-.sec{margin:78px 16px 38px}   /* секция конструктора — главный виджет, в котором лежит подвал */
+.sec{margin:78px 0 0;padding-bottom:32px;background:#f7f7f7}   /* секция конструктора — главный виджет, в котором лежит подвал */
 .stk{display:flex;box-sizing:border-box;border:1px dashed transparent}   /* рамка всегда занимает 1px, прозрачная, пока контейнер не в цепочке выбранного виджета */
 .stk--h{flex-direction:row}
 .stk--v{flex-direction:column}
 .sec.stk--v{display:block}
-.foot{position:relative;width:1158px;margin:0 auto;background:#f7f7f7;color:#555a66;font-size:14px;line-height:19.3px;letter-spacing:-.1974px}
-.foot__row1{position:relative;flex:none;height:429px;margin:-1px -1px 0}
-.foot__row2{flex:none;min-height:166px;margin:0 -1px;padding-left:130px}
-.foot__row3{flex:none;height:56px;margin:0 -1px -1px;padding-left:133px}
-.foot__col{position:absolute;top:50px;width:217px;margin:-2px 0 0 -2px}
+.foot{position:relative;width:calc(100% - 2 * (var(--page-content-inset) - 1px));margin:0 auto;color:#555a66;font-size:14px;line-height:19.3px;letter-spacing:-.1974px}
+.foot__row1{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none;height:429px;margin:-1px -1px 0;padding-top:48px;border-inline:0}
+.foot__col{border-inline:0}
+.foot__row2{flex:none;min-height:166px;margin:0 -1px}
+.foot__row3{flex:none;height:56px;margin:0 -1px -1px;padding-bottom:8px}
 .foot__col h3{font-size:15px;line-height:22px;font-weight:600;color:#000;margin-bottom:6px;letter-spacing:-.2115px}
-.foot__addr{flex:none;width:450px;padding:32px 0 0 1px}
-.foot__addr .stk{align-items:center;gap:6px;font-size:14px;line-height:28px;color:#000}
-.foot__phones{flex:none;width:156px;padding:61px 0 0 24px;color:#000}
+.foot__addr{flex:none;width:calc(50% - 12px);padding:34px 0 0}
+.foot__addr .stk{align-items:center;gap:6px;font-size:14px;line-height:26px}
+.foot__phones{flex:none;width:168px;padding:61px 0 0 8px}
 .foot__phones .stk{line-height:28px}
-.foot__cc{flex:none;width:288px;align-self:flex-start;margin-top:-1px;gap:22px;padding:48px 0 8px}   /* верхний отступ выравнивает соцсети по нижней строке телефонов */
+.foot__cc{flex:1;min-width:0;align-self:flex-start;margin-top:-1px;gap:22px;padding:46px 0 8px}
 .foot__cc > .foot__apps{margin-left:-1px}
 .foot__apps{border:0;gap:16px;color:#555a66;font-size:14px;line-height:19.3px}
 .foot__social{flex:none;align-self:flex-start}
@@ -147,9 +147,11 @@ body.is-resizing{cursor:ew-resize;user-select:none}
   --wg-act-bg-hover: var(--background-primary_hover_background-color);
   border-radius: var(--border-radius-border-radius_s);
 }
-.foot__copy{height:24px;margin-top:-1px;display:flex;align-items:center;color:#000}
+.foot__copy{margin-top:-1px;align-items:center;gap:8px}
+.foot__copy > span{transform:translateY(1px)}
 .stk.is-ctx{border-color:color-mix(in srgb,var(--border-success_border-color,#50ce68) 50%,transparent)}
 .stk.is-ctx-near{border-color:var(--border-success_border-color,#50ce68)}
+.foot.stk.is-ctx{border-color:transparent}
 .stk.is-div-h{border-left-color:color-mix(in srgb,var(--border-success_border-color,#50ce68) 50%,transparent)}   /* разделитель между соседними стеками */
 .stk.is-div-v{border-top-color:color-mix(in srgb,var(--border-success_border-color,#50ce68) 50%,transparent)}
 
