@@ -112,6 +112,7 @@
   const socialListRows = $('socialListRows');
   const socialListManual = $('socialListManual');
   const socialListContext = $('socialListContext');
+  const socialListContextValue = $('socialListContextValue');
   const socialListContextPicker = $('socialListContextPicker');
   const socialListClearContext = $('socialListClearContext');
   const socialListAdd = socialList.querySelector('.social-list__add');
@@ -1581,6 +1582,8 @@
     const hadContext = Boolean(socialListContext.value);
     socialListContext.value = value;
     socialListContext.disabled = bound;
+    socialListContextValue.textContent = bound ? `[${value}]` : '';
+    socialListContextValue.hidden = !bound;
     socialListContextPicker.disabled = bound;
     socialListClearContext.hidden = !bound;
     if (hadContext && !bound) {

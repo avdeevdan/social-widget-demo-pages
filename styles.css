@@ -1078,11 +1078,24 @@ body > .social-color.pe { z-index: 105; }
   --in-line: var(--border-unaccented_border-color);
 }
 .social-list__context .input__control { cursor: pointer; caret-color: transparent; }
-.social-list__context .input__control:disabled {
-  opacity: 1; color: var(--text-text-color); -webkit-text-fill-color: currentColor; cursor: default;
+.social-list__context .input__field:has(.input__control:disabled) {
+  align-items: center;
+  padding-bottom: 0;
+  border-bottom-color: transparent;
 }
-.social-list__context .input__control:not(:placeholder-shown) { field-sizing: content; flex: 0 1 auto; }
+.social-list__context .input__control:disabled { display: none; }
+.social-list__context-value {
+  min-width: 0;
+  line-height: 20px;
+  padding-inline: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-text-color);
+  background: var(--background-same-info_same_background-color, #eeebff);
+}
 .social-list__context .input__icon { padding: 0; }
+.social-list__context #socialListClearContext { margin-bottom: 0; }
 .social-list__context-picker {
   flex: none; align-self: center; width: 24px; height: 24px; padding: 0;
   color: var(--icon-secondary_icon-color);
