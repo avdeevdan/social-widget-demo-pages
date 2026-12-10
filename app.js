@@ -2142,6 +2142,7 @@
       hasProperties ||= Boolean(enabled);
     }
     widgetProperties.hidden = appearanceScenario !== 'flexbe' || !hasProperties;
+    widgetAppearanceChips.hidden = !widgetAppearanceChips.querySelector('[data-widget-chip]:not([hidden])');
   }
 
   widgetAppearanceChips.addEventListener('click', ({ target }) => {
