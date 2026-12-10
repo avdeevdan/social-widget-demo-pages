@@ -1012,8 +1012,15 @@
   let pickerSaturation = 0;
   let pickerValue = 0;
   const defaultSocialColor = getComputedStyle(sel).getPropertyValue('--social-default-color').trim();
-  const pageAccent = getComputedStyle(sel).getPropertyValue('--page-accent').trim();
-  const colorPresets = [pageAccent, defaultSocialColor, '#000000', '#999999', '#8991a9', '#2562aa', '#5a49ab', '#cc3d00', '#c2140a', '#298e3c'];
+  const colorPresets = [
+    { hex: '#f6733c' }, { hex: '#313d74' }, { hex: '#0ca52b' },
+    { hex: '#edb64b' }, { hex: '#dc190e' }, { hex: '#6554b6' }, { hex: '#333333' },
+    { hex: '#333333', opacity: 50 }, { hex: '#2562aa' },
+    { hex: '#000000', opacity: 50 },
+    { hex: '#fff7f2', pastel: true }, { hex: '#f3f6fe', pastel: true }, { hex: '#f2fff5', pastel: true },
+    { hex: '#fffaf0', pastel: true }, { hex: '#fff4f4', pastel: true }, { hex: '#f6f2ff', pastel: true },
+    { hex: '#ffffff' },
+  ];
 
   function socialColorValue(color) {
     if (!color) return '';
@@ -1238,21 +1245,31 @@
     closeSocialColor(restoreFocus, false);
   }
 
-  function renderColorPresets() {
-    $('socialColorPalette').replaceChildren(...colorPresets.map((hex) => {
+  function renderColorPresets(property) {
+    const presets = property === 'text'
+      ? colorPresets.filter(({ opacity, pastel }) => opacity === undefined && !pastel)
+      : colorPresets;
+    $('socialColorPalette').replaceChildren(...presets.map(({ hex, opacity }) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pe__pal';
-      button.setAttribute('aria-label', hex);
-      button.style.setProperty('--pe-color', hex);
+      button.setAttribute('aria-label', opacity === undefined ? hex : `${hex}, ${opacity}%`);
+      if (opacity !== undefined) {
+        const preview = document.createElement('span');
+        preview.className = 'pe__swatch--alpha social-color__preset-alpha';
+        preview.setAttribute('aria-hidden', 'true');
+        preview.style.setProperty('--pe-color', hex);
+        preview.style.setProperty('--pe-alpha', opacity + '%');
+        button.append(preview);
+      } else {
+        button.style.setProperty('--pe-color', hex);
+      }
       button.addEventListener('click', () => {
-        const opacity = readSocialColorFields()?.opacity ?? 100;
-        applySocialColor({ hex, opacity });
+        applySocialColor({ hex, opacity: opacity ?? readSocialColorFields()?.opacity ?? 100 });
       });
       return button;
     }));
   }
-  renderColorPresets();
 
   function openSocialColor({ currentTarget: trigger }) {
     if (!socialColor.hidden && activeColorTrigger === trigger) {
@@ -1270,6 +1287,7 @@
     activeColorTrigger = trigger;
     const widgetProperty = trigger.dataset.widgetColor;
     const property = trigger.dataset.shapePicker || widgetProperty;
+    renderColorPresets(property);
     const shapeTitles = { border: 'Границы', background: 'Фон', shadow: 'Тень', text: 'Текст', icon: 'Иконка' };
     $('socialColorTitle').textContent = shapeTitles[property] ?? 'Цвет';
     const activeColor = trigger === shadowColorButton ? shadowEditorValue :
