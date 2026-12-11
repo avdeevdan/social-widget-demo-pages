@@ -1015,7 +1015,7 @@
   const colorPresets = [
     { hex: '#f6733c' }, { hex: '#313d74' }, { hex: '#0ca52b' },
     { hex: '#edb64b' }, { hex: '#dc190e' }, { hex: '#6554b6' }, { hex: '#333333' },
-    { hex: '#333333', opacity: 50 }, { hex: '#2562aa' },
+    { hex: defaultSocialColor }, { hex: '#2562aa' },
     { hex: '#000000', opacity: 50 },
     { hex: '#fff7f2', pastel: true }, { hex: '#f3f6fe', pastel: true }, { hex: '#f2fff5', pastel: true },
     { hex: '#fffaf0', pastel: true }, { hex: '#fff4f4', pastel: true }, { hex: '#f6f2ff', pastel: true },
@@ -1067,6 +1067,31 @@
   }
 
   let socialColorTop = Infinity;
+  let draggedColorPosition = null;
+  const socialColorHead = socialColor.querySelector('.pe__head');
+
+  socialColorHead.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.target.closest('button, input, a')) return;
+    event.preventDefault();
+    const { pointerId, clientX, clientY } = event;
+    const scale = socialColor.getBoundingClientRect().width / socialColor.offsetWidth || 1;
+    const left = parseFloat(socialColor.style.left);
+    const top = parseFloat(socialColor.style.top);
+    socialColorHead.setPointerCapture(pointerId);
+    socialColorHead.classList.add('is-dragging');
+    const move = (pointer) => {
+      draggedColorPosition = {
+        left: left + (pointer.clientX - clientX) / scale,
+        top: top + (pointer.clientY - clientY) / scale,
+      };
+      positionSocialColor();
+    };
+    socialColorHead.addEventListener('pointermove', move);
+    socialColorHead.addEventListener('lostpointercapture', () => {
+      socialColorHead.removeEventListener('pointermove', move);
+      socialColorHead.classList.remove('is-dragging');
+    }, { once: true });
+  });
 
   function keepColorTop(top) {
     socialColorTop = Math.min(socialColorTop, top);
@@ -1075,6 +1100,18 @@
 
   function positionSocialColor() {
     if (socialColor.hidden) return;
+    if (draggedColorPosition) {
+      const inBody = socialColor.parentElement === document.body;
+      const x = inBody ? window.scrollX : 0;
+      const y = inBody ? window.scrollY : 0;
+      const width = inBody ? window.innerWidth : constructor.clientWidth;
+      const height = inBody ? window.innerHeight : constructor.clientHeight;
+      const { left, top } = draggedColorPosition;
+      socialColor.style.left = Math.max(x + 4, Math.min(left, x + width - socialColor.offsetWidth - 4)) + 'px';
+      draggedColorPosition.top = Math.max(y + 4, Math.min(top, y + height - socialColor.offsetHeight - 4));
+      socialColor.style.top = draggedColorPosition.top + 'px';
+      return;
+    }
     const bounds = constructor.getBoundingClientRect();
     const styleSwatch = activeColorTrigger === socialStyleCustomSwatch || activeColorTrigger === socialStyleSingleColorSwatch;
     const anchor = activeColorTrigger.getBoundingClientRect();
@@ -1128,6 +1165,7 @@
     }
     socialColor.hidden = true;
     socialColorTop = Infinity;
+    draggedColorPosition = null;
     showCustomColor(false);
     if (socialColor.parentElement !== constructor) constructor.append(socialColor);
     setPopupTrigger(activeColorTrigger, false);
@@ -2645,7 +2683,7 @@
   }
 
   socialListHead.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target.closest('button, input, a') || activeListTrigger === socialListToggle) return;
+    if (event.button !== 0 || event.target.closest('button, input, a')) return;
     event.preventDefault();
     closeSocialStyle(false);
     closeSocialColor(false);

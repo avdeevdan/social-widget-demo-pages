@@ -478,7 +478,7 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 }
 .social-list--style-only #socialListBody > .pe__card { display: none; }
 .social-list:is([data-appearance-scenario="appearance-window"], [data-appearance-scenario="flexbe"]):not(.social-list--networks, .social-list--item) #socialListBody > .pe__card { display: none; }
-.social-list:not(.social-list--networks) > .pe__head { cursor: grab; touch-action: none; }
+.social-list > .pe__head { cursor: grab; touch-action: none; }
 .social-list > .pe__head.is-dragging { cursor: grabbing; }
 .social-list--networks #socialListBody { max-height: none; overflow: visible; }
 .social-list .social-list__card { padding: 4px 0; }
@@ -969,6 +969,8 @@ button.social-settings__arrow:active { background: var(--background-contrast-pal
               0 0 calc(var(--blur-shadow-blur_a) / 2) var(--color-shadow-color_a);
 }
 .social-color.pe .pe__head { height: 56px; padding-left: var(--offset-offset_l); }
+.social-color.pe .pe__head { cursor: grab; touch-action: none; }
+.social-color.pe .pe__head.is-dragging { cursor: grabbing; }
 body > .social-color.pe { z-index: 105; }
 .social-color .pe__name {
   font-size: var(--font-font-size-font-size_2xl);
