@@ -134,6 +134,7 @@
   let widgetShape = {};
   let initialWidgetAppearance;
   let initialWidgetGap;
+  let initialWidgetSpacing;
   let initialWidgetShape;
   let listDraft = [];
   let removedItem = null;
@@ -710,6 +711,17 @@
   const sizeFields = Object.fromEntries([...socialSizeForm.elements].filter((field) => field.name).map((field) => [field.name, field]));
   const spacingGrid = $('socialSpacingGrid');
   const widgetGapField = $('socialWidgetSizeGap');
+  const widgetSpacing = $('widgetSpacing');
+  function refreshWidgetSpacing() {
+    resetSpacingFields(getComputedStyle(sel));
+    widgetGapField.value = parseFloat(getComputedStyle(socialItems).gap) || 0;
+  }
+  widgetGapField.addEventListener('input', () => {
+    if (widgetSpacing.parentElement === socialWidgetDimensions && widgetGapField.validity.valid) {
+      socialItems.style.gap = widgetGapField.value + 'px';
+      updateWidgetDimensions();
+    }
+  });
   const sizeDimensions = socialSizeForm.querySelector('.social-size__dimensions');
   const sizeAxes = ['width', 'height'];
   const dimensionModeLabels = { auto: 'по контенту', fill: 'заполнить', px: 'px' };
@@ -2263,7 +2275,7 @@
     if (socialShapeSettings.hidden) return;
     closeDimensionMenu(false);
     closeSocialShadow(false);
-    if (activeColorTrigger.dataset.shapePicker) closeSocialColor(false);
+    if (activeColorTrigger.dataset.shapePicker || activeColorTrigger === socialColorToggle) closeSocialColor(false);
     if (activeShapeTrigger === socialAppearanceToggle) {
       closeSocialStyle(false);
       socialLayoutStyle.append($('socialCompactStyle'));
@@ -2272,6 +2284,7 @@
       socialSizeForm.prepend(sizeDimensions);
       widgetGapField.closest('.social-size__gap').before(spacingGrid);
       spacingGrid.classList.remove('pe__card');
+      if (widgetSpacing.parentElement === socialWidgetDimensions) refreshWidgetSpacing();
     }
     socialShapeForm.querySelector('[data-shape-picker="shadow"]').disabled = true;
     socialShapeSettings.hidden = true;
@@ -2316,12 +2329,18 @@
   }
 
   spacingGrid.addEventListener('input', ({ target }) => {
-    if (spacingGrid.parentElement !== socialShapeSettings || !target.name) return;
+    const widget = spacingGrid.parentElement === widgetSpacing && widgetSpacing.parentElement === socialWidgetDimensions;
+    if ((!widget && spacingGrid.parentElement !== socialShapeSettings) || !target.name) return;
     const properties = spacingProperties[target.name] ?? [target.name];
     const raw = properties.length === 2 ? readSpacingPair(target.value) : [target.value.trim()];
     const values = raw.map(Number);
     const isPadding = target.name.startsWith('padding');
     if (values.some((value, index) => !raw[index] || !Number.isFinite(value) || (isPadding && value < 0))) return;
+    if (widget) {
+      properties.forEach((property, index) => { sel.style[property] = values[index] + 'px'; });
+      updateWidgetDimensions();
+      return;
+    }
     const key = itemLayoutKey(draftStyle);
     const layout = { ...draftItemLayouts.get(key) };
     properties.forEach((property, index) => { layout[property] = values[index] + 'px'; });
@@ -2616,6 +2635,10 @@
     socialSettingsLayout.querySelector(`[name="socialIconPosition"][value="${itemIconPosition}"]`).checked = true;
     if (usesFlexbeButtonSettings()) {
       socialItems.style.gap = initialWidgetGap;
+      if (widgetSpacing.parentElement === socialWidgetDimensions) {
+        Object.assign(sel.style, initialWidgetSpacing);
+        refreshWidgetSpacing();
+      }
       widgetShape = initialWidgetShape;
       renderWidgetProperties();
       applyWidgetAppearance();
@@ -2732,6 +2755,7 @@
     socialGeneralFields.hidden = !general;
     if (general) {
       initialWidgetGap = socialItems.style.gap;
+      initialWidgetSpacing = Object.fromEntries(Object.values(spacingProperties).flat().map(name => [name, sel.style[name]]));
       initialWidgetShape = widgetShape;
       resetSocialGeneral();
     }
@@ -3181,7 +3205,7 @@
       updateShapeStrokeMenu(widgetProperties);
       updateShapeStrokeMenu(socialShapeForm);
     }
-    if (event.target.closest('.social-scenarios')) return;
+    if (event.target.closest('.social-scenarios, .demo-version')) return;
     const insideColor = !socialColor.hidden && socialColor.contains(event.target);
     if (!insideColor && !activeColorTrigger.contains(event.target)) closeSocialColor();
     const insideShadow = !socialShadow.hidden && socialShadow.contains(event.target);
@@ -3351,6 +3375,25 @@
   const scenarioPanelTop = frame.panel.querySelector('.df-panel__top');
   scenarioPanelTop.append(scenarios.querySelector('#socialScenarioGroups'));
   scenarioPanelTop.after(scenarios);
+
+  const previousVersion = $('previousVersion');
+  function updateDemoVersion() {
+    const previous = previousVersion.checked;
+    const advanced = !socialShapeSettings.hidden;
+    if (!socialSize.hidden) closeSocialSize(false);
+    if (advanced) closeSocialShape(false);
+    constructor.classList.toggle('previous-version', previous);
+    socialSizeToggle.hidden = !previous;
+    frame.panel.querySelector('[value="socialSizeToggle"]').closest('label').hidden = !previous;
+    (previous ? socialSizeForm : socialWidgetDimensions).append(widgetSpacing);
+    widgetGapField.closest('.social-size__gap').hidden = previous;
+    widgetGapField.disabled = previous;
+    if (!previous) refreshWidgetSpacing();
+    if (advanced) socialAppearanceToggle.click();
+    positionSocialPopups();
+  }
+  previousVersion.addEventListener('change', updateDemoVersion);
+  updateDemoVersion();
 
   function updateDirectionVisibility() {
     const commonWindow = hasCommonAppearanceWindow();

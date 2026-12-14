@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=205">
+<link rel="stylesheet" href="styles.css?v=209">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -220,7 +220,7 @@
                               </div>
                             </div>
                           </div>
-                          <div class="pe__card">
+                          <div class="pe__card" id="widgetSpacing">
                             <div class="pe__title">Отступы</div>
                             <div class="social-size__spacing" id="socialSpacingGrid">
                               <span class="pe__label">Внутренние</span>
@@ -832,6 +832,10 @@
     </section>
     <input type="radio" name="socialAppearanceScenario" value="flexbe" checked hidden>
   </div>
+  <label class="df-card df-card--bottom demo-version">
+    <input type="checkbox" role="switch" id="previousVersion" autocomplete="off">
+    Предыдущая версия
+  </label>
   <details class="df-card df-card--scen social-scenarios" id="socialScenarioArchive" hidden>
     <summary class="df-group" id="socialArchiveScenariosTitle">Архив сценариев</summary>
     <div class="df-options" role="group" aria-labelledby="socialArchiveScenariosTitle">
@@ -856,6 +860,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=176"></script>
+<script src="app.js?v=179"></script>
 </body>
 </html>
