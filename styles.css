@@ -118,7 +118,6 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .foot__review{align-self:flex-start;display:inline-flex;align-items:center;margin-top:19px;height:26px;padding:0 12px;border-radius:13px;border:1px solid #f47a3b;color:#000;text-decoration:none;font-size:14px;cursor:default}
 .foot__region{display:block;color:#2562aa;text-decoration:none;margin-bottom:6px;line-height:22px;cursor:default}
 .pin{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;font-family:'cbuc-icons24';font-style:normal;font-size:16px;line-height:1;color:var(--text-link_text-color,#2562aa)}
-.app{display:inline-block;width:12px;height:12px;border-radius:3px;background:#555a66}
 .logo{display:inline-block;width:18px;height:18px;border:1px solid #b8bcc6;border-radius:3px}
 
 /* ---------- Подвал: вложенные стеки (.stk). Рамка контейнера — border самого div ---------- */
@@ -138,8 +137,10 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .foot__phones{flex:none;width:168px;padding:61px 0 0 8px}
 .foot__phones .stk{line-height:28px}
 .foot__cc{flex:1;min-width:0;align-self:flex-start;margin-top:-1px;gap:22px;padding:46px 0 8px}
-.foot__cc > .foot__apps{margin-left:-1px}
-.foot__apps{border:0;gap:16px;color:#555a66;font-size:14px;line-height:19.3px}
+.foot__cc > .foot__apps{margin-left:6px}
+.foot__apps{border:0;gap:16px;color:#6a6f79;font-size:16px;line-height:20px}
+.foot__apps span{display:inline-flex;align-items:center;gap:8px}
+.foot__apps i{font:20px/1 "cbuc-icons";transform:translateY(-1px)}
 .foot__social{flex:none;align-self:flex-start}
 .foot__cell { flex: none; width: 100%; height: 82px; }
 .foot__cell .wg__action--widget {
@@ -151,6 +152,20 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .foot__copy > span{transform:translateY(1px)}
 .stk.is-ctx{border-color:color-mix(in srgb,var(--border-success_border-color,#50ce68) 50%,transparent)}
 .stk.is-ctx-near{border-color:var(--border-success_border-color,#50ce68)}
+.stk.is-stack-selected {
+  position: relative;
+  z-index: 5;
+  outline: 1px solid var(--border-success_border-color,#50ce68);
+  outline-offset: -1px;
+}
+#stackToolbar[hidden] { display: none; }
+#stackToolbar {
+  position: absolute;
+  left: -1px;
+  bottom: calc(100% + 8px);
+}
+#stackToolbar .tb__btn:disabled { opacity: 1; pointer-events: none; }
+#stackToolbar .stack-icon { font: 20px/1 "cbuc-icons"; }
 .foot.stk.is-ctx{border-color:transparent}
 .stk.is-div-h{border-left-color:color-mix(in srgb,var(--border-success_border-color,#50ce68) 50%,transparent)}   /* разделитель между соседними стеками */
 .stk.is-div-v{border-top-color:color-mix(in srgb,var(--border-success_border-color,#50ce68) 50%,transparent)}
@@ -224,10 +239,8 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .env-help:hover{background:var(--background-same-info_hover_same_background-color,#e1dbff)}
 
 /* ---------- Выделение виджета по наведению (как в «Генерации дашборда») ---------- */
-/* Вложенные виджеты: .w — любой виджет подвала, .lay — компоновочный (success), .leaf — содержательный; в подвале все обводки success.
-   Подсвечивается самый вложенный виджет под курсором (.is-hot ставит app.js), пунктир — у контейнера, где он лежит */
 .w::after{content:"";position:absolute;inset:0;border:1px solid transparent;border-radius:var(--border-radius-border-radius_3xs,2px);pointer-events:none}
-.w.is-hot::after{border-color:var(--border-success_border-color,#50ce68)}
+#socialSlot:hover::after{border-color:var(--border-success_border-color,#50ce68)}
 /* пунктир: штрих 4, зазор 4, 1 физический пиксель */
 
 /* Иконка «Компоновка» (EBBA) есть только в шрифте cbuc-icons, как в макете: 20px */

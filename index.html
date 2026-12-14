@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=200">
+<link rel="stylesheet" href="styles.css?v=205">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -118,7 +118,16 @@
                       <div class="stk stk--v"><span>+7 4852 50-06-20</span><span>+7 4855 23-96-00</span></div>
                     </div>
                     <div class="foot__cc stk stk--v">
-                      <div class="foot__apps stk stk--h"><span><i class="app"></i>App Store</span><span><i class="app"></i>Google Play</span></div>
+                      <div id="stackToolbar" class="tb tb--style-success" role="toolbar" aria-label="Стек" tabindex="-1" hidden>
+                        <button type="button" class="tb__btn" aria-label="Назад" disabled><span class="tb__icon" aria-hidden="true">&#xE9A9;</span></button>
+                        <button type="button" class="tb__btn" aria-label="Направление стека"><span class="tb__icon stack-icon" aria-hidden="true">&#xEAC3;</span></button>
+                        <button type="button" class="tb__btn" aria-label="Выравнивание по горизонтали"><span class="tb__icon stack-icon" aria-hidden="true">&#xEBC2;</span></button>
+                        <button type="button" class="tb__btn" aria-label="Выравнивание по вертикали"><span class="tb__icon stack-icon" aria-hidden="true">&#xEBC6;</span></button>
+                        <button type="button" class="tb__btn" aria-label="Настройки стека"><span class="tb__icon" aria-hidden="true">&#xE75D;</span></button>
+                        <button type="button" class="tb__btn tb__btn--delete" aria-label="Удалить стек"><span class="tb__icon" aria-hidden="true">&#xEB72;</span></button>
+                        <button type="button" class="tb__btn" aria-label="Ещё"><span class="tb__icon" aria-hidden="true">&#xEAB4;</span></button>
+                      </div>
+                      <div class="foot__apps stk stk--h"><span><i aria-hidden="true">&#xE76A;</i>App Store</span><span><i aria-hidden="true">&#xE769;</i>Google Play</span></div>
                       <div class="foot__social w leaf wg wg--style-success is-active" id="socialSlot">
                     <div class="social-items wg__content">
                       <button type="button" class="btn btn--size-xl btn--link social-item" data-network="vkontakte" data-link="https://vk.com/sbis_saby" aria-label="ВКонтакте">
@@ -847,6 +856,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=173"></script>
+<script src="app.js?v=176"></script>
 </body>
 </html>

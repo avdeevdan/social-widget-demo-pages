@@ -33,7 +33,6 @@
      Выбран виджет «Соцсети»: у каждого стека-предка пунктир success (у ближайшего ярче), а между соседними стеками
      внутри предка — разделитель (border одного из соседей). Здесь только расставляются классы-состояния. */
   const sel = $('socialSlot');
-  sel.classList.add('is-hot');
   const socialStyleToggle = $('socialStyleToggle');
   const socialStyleToolbarPreview = socialStyleToggle.querySelector('.social-toolbar-style__preview');
   const socialStyle = $('socialStyle');
@@ -1518,8 +1517,10 @@
     socialAddMore.setAttribute('aria-label', expanded ? 'Скрыть дополнительные соцсети' : 'Показать ещё соцсети');
     socialAddMore.firstElementChild.hidden = expanded;
     socialAddMore.lastElementChild.hidden = !expanded;
-    positionConstructorPopup(socialAdd, socialListAdd);
-    if (expanded) socialAddExtra.querySelector('.social-add__item').focus({ preventScroll: true });
+    if (expanded) {
+      positionConstructorPopup(socialAdd, socialListAdd);
+      socialAddExtra.querySelector('.social-add__item').focus({ preventScroll: true });
+    }
   });
 
   socialAdd.addEventListener('click', (event) => {
@@ -3251,6 +3252,25 @@
       if (i === 0 ? padStart > 0 : !chain.includes(prev)) k.classList.add(horiz ? 'is-div-h' : 'is-div-v');
     });
   });
+
+  const stackToolbar = $('stackToolbar');
+  const socialBack = sel.querySelector('.wg__toolbar [aria-label="Назад"]');
+  function selectStack(selected) {
+    stackToolbar.parentElement.classList.toggle('is-stack-selected', selected);
+    stackToolbar.hidden = !selected;
+    sel.classList.toggle('is-active', !selected);
+    if (selected) {
+      closeWidgetEditors();
+      stackToolbar.focus({ preventScroll: true });
+    }
+  }
+  socialBack.addEventListener('click', () => selectStack(true));
+  sel.addEventListener('click', (event) => {
+    if (stackToolbar.hidden) return;
+    event.stopPropagation();
+    selectStack(false);
+    socialBack.focus({ preventScroll: true });
+  }, true);
 
   /* Ресайзеры ширины страницы (только ховер, без перетаскивания) */
   const page = $('page'), canvas = page.parentElement;
