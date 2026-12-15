@@ -162,6 +162,7 @@
   let draftItemShapes = null;
   let shapeState = 'rest';
   let shapeEntry;
+  let shapeEntryColor;
   let shapeLayoutEntry;
   let activeShapeTrigger = socialItemShapeToggle;
   const shapeStates = ['rest', 'hover', 'active'];
@@ -1271,7 +1272,13 @@
       }
       const restoreBorderFocus = activeColorTrigger.dataset.borderEnabled === 'true';
       closeSocialColor(restoreFocus && !restoreBorderFocus, false);
-      editShapeFields(changes);
+      if (property === 'icon' && shapeState === 'rest' && draftItemColorMode === 'custom' &&
+          !editingWidgetAppearance() && styleClasses(draftStyle).includes('btn--link')) {
+        // У стиля без заливки и рамки иконка задаёт общий цвет.
+        setDraftItemColor(color);
+      } else {
+        editShapeFields(changes);
+      }
       openedShapeProperties.delete(property);
       renderShapeFields();
       if (!socialShapeSettings.hidden) positionConstructorPopup(socialList, activeListTrigger);
@@ -1289,11 +1296,18 @@
         renderAppearanceStyleMenu(toolbar ? appliedStyle : draftStyle, draftItemColorMode);
       }
     }
-    if (toolbar) itemColor = color;
-    else draftItemColor = color;
+    if (toolbar) {
+      itemColor = color;
+      renderSocialColor(socialColorToggle, color);
+      renderItemColor(color);
+    } else setDraftItemColor(color);
+    closeSocialColor(restoreFocus, false);
+  }
+
+  function setDraftItemColor(color) {
+    draftItemColor = color;
     renderSocialColor(socialColorToggle, color);
     renderItemColor(color);
-    closeSocialColor(restoreFocus, false);
   }
 
   function renderColorPresets(property) {
@@ -2159,6 +2173,7 @@
     resetGeometryControls();
     socialShapeSettings.dataset.colorMode = draftItemColorMode;
     shapeEntry = draftItemShapes.get(itemLayoutKey(draftStyle));
+    shapeEntryColor = draftItemColor;
     renderShapeFields();
     socialListBody.hidden = true;
     socialShapeSettings.hidden = false;
@@ -2667,9 +2682,7 @@
     sel.dataset.colorMode = itemColorMode;
     renderWidgetStyle(appliedStyle);
     updateColorModeControls();
-    draftItemColor = itemColor;
-    renderSocialColor(socialColorToggle, draftItemColor);
-    renderItemColor(itemColor);
+    setDraftItemColor(itemColor);
     updateItemSizeButtons();
   }
 
@@ -2808,6 +2821,7 @@
     } else if (!socialShapeSettings.hidden) {
       openedShapeProperties.clear();
       draftItemShapes.set(itemLayoutKey(draftStyle), shapeEntry);
+      if (draftItemColor !== shapeEntryColor) setDraftItemColor(shapeEntryColor);
       if (sizeDimensions.parentElement === socialShapeSettings) draftItemLayouts = new Map(shapeLayoutEntry);
       renderWidgetStyle(draftStyle);
       renderShapeFields();

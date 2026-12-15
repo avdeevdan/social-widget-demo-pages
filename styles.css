@@ -1356,10 +1356,12 @@ label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: s
 }
 .demo-version input:checked { background: var(--background-contrast-primary_color, #f6733c); }
 .demo-version input:checked::before { transform: translateX(12px); }
-.previous-version #socialShapeCommon #socialColorToggle,
+#socialShapeCommon #socialColorToggle,
 #app:not(.previous-version) #socialShapeSettings > .social-size__dimensions,
 #socialWidgetDimensions:has(> #widgetSpacing) > :not(.social-settings__direction, #widgetSpacing) { display: none; }
-#socialWidgetDimensions > #widgetSpacing { grid-column: 1 / -1; padding: 0; }
+#socialWidgetDimensions > #widgetSpacing { grid-column: 1 / -1; padding: 0; row-gap: 4px; }
+#socialWidgetDimensions #socialSpacingGrid { row-gap: 8px; }
+#socialWidgetDimensions .social-size__gap { margin-block-start: 4px; }
 #socialWidgetDimensions #widgetSpacing .social-size__spacing { grid-template-columns: 90px minmax(0, 1fr) 24px; }
 #socialShapeSettings > .social-size__dimensions { margin-top: 4px; }
 #socialStyleCustomSwatch:focus-visible, #socialStyleSingleColorSwatch:focus-visible { outline: 2px solid var(--text-link_text-color); outline-offset: 2px; }
