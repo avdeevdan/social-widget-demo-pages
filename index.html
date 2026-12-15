@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=213">
+<link rel="stylesheet" href="styles.css?v=217">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -195,6 +195,7 @@
                           </div>
                         </header>
                         <form class="pe__body" id="socialSizeForm">
+                          <div class="pe__card" id="placementDirection" hidden></div>
                           <div class="pe__card social-size__dimensions">
                             <label class="pe__label" for="socialWidth">Ширина</label>
                             <div class="pe__dim">
@@ -298,7 +299,11 @@
                           </div>
                           <div class="pe__card social-list__card" id="socialListManual">
                             <div id="socialListRows"></div>
-                            <button type="button" class="btn btn--link btn--style-unaccented btn--size-m social-list__add" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialAdd"><span class="btn__icon" aria-hidden="true">&#xEADD;</span>Добавить</button>
+                            <div id="socialListEmpty" class="social-list__empty" hidden>Вы можете <button type="button" class="btn btn--link btn--style-link btn--size-m" id="socialListEmptyAdd" aria-haspopup="dialog" aria-controls="socialAdd">добавить</button> сюда соцсети.</div>
+                            <div class="social-list__footer">
+                              <button type="button" class="btn btn--link btn--style-unaccented btn--size-m social-list__add" aria-haspopup="dialog" aria-expanded="false" aria-controls="socialAdd"><span class="btn__icon" aria-hidden="true">&#xEADD;</span>Добавить</button>
+                              <button type="button" class="social-list__context-picker social-context-icon" id="socialFooterPicker" aria-label="Выбрать данные из контекста">&#xEA6E;</button>
+                            </div>
                           </div>
                           <div class="social-settings" id="socialGeneralFields" hidden>
                             <div class="pe__card social-settings__layout" id="socialSettingsLayout">
@@ -819,14 +824,19 @@
     <div class="df-options" id="socialTypicalScenarios" role="radiogroup" aria-label="Сценарии типового состояния">
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialListToggle"><span>Окно списка соцсетей</span></label>
       <div id="socialListVariants" role="radiogroup" aria-label="Вариант окна списка соцсетей" hidden>
-        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="default" checked><span>По умолчанию</span></label>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="footer" checked><span>Привязка внизу</span></label>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="default"><span>Отдельная группа</span></label>
         <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="header"><span>Все в шапке</span></label>
       </div>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialStyleToggle"><span>Выбор стиля</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialToolbarColorToggle"><span>Окно выбора цвета</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialSizeToggle"><span>Окно размера</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialGeneralToggle"><span>Общие настройки</span></label>
-      <label class="social-scenarios__option social-scenarios__option--nested" id="socialAdvancedScenario" hidden><input type="radio" name="socialDemoDetail" value="socialAppearanceToggle"><span>Расширенная настройка стиля</span></label>
+      <div id="generalVariants" role="radiogroup" aria-label="Вариант общих настроек" hidden>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="generalVariant" value="current" checked><span>Текущая</span></label>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="generalVariant" value="proposal"><span>Предложение</span></label>
+      </div>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialAppearanceToggle"><span>Расширенная настройка стиля</span></label>
     </div>
     <section data-social-typical-group aria-labelledby="socialListScenariosTitle">
       <h2 class="df-group" id="socialListScenariosTitle">Список соцсетей</h2>
@@ -872,6 +882,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=183"></script>
+<script src="app.js?v=189"></script>
 </body>
 </html>

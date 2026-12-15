@@ -638,9 +638,11 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 #socialAppearanceGap { appearance: textfield; }
 #socialAppearanceGap::-webkit-inner-spin-button,
 #socialAppearanceGap::-webkit-outer-spin-button { appearance: none; }
+#placementDirection :is(.social-settings__direction-legacy, .social-settings__direction-v2),
 .social-list--widget-appearance .social-settings__direction-legacy { display: none; }
 .social-list--widget-appearance .social-settings__direction-v2,
 .social-settings__direction .social-settings__direction-arrow { display: none; }
+#placementDirection .social-settings__direction .social-settings__direction-arrow,
 .social-list--widget-appearance .social-settings__direction .social-settings__direction-arrow {
   display: block;
   width: 20px;
@@ -1235,6 +1237,29 @@ body > .social-color.pe { z-index: 105; }
   cursor: default;
 }
 .social-list__row.is-disabled :is(.social-list__link, .social-list__icon) { opacity: .5; }
+.social-list__footer { display: contents; }
+.social-items:empty::before {
+  content: "Добавьте соцсети";
+  font-size: 14px;
+  line-height: 32px;
+  color: var(--text-unaccented_text-color);
+  white-space: nowrap;
+}
+.social-list__empty {
+  padding: 4px 12px;
+  font-size: 14px;
+  color: var(--text-unaccented_text-color);
+}
+.social-list__empty .btn { padding: 0; height: auto; }
+#socialFooterPicker { display: none; }
+.social-list--footer .social-list__footer {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 26px; padding-right: 12px;
+}
+.social-list--footer:not(.has-list-context) #socialFooterPicker { display: block; }
+.social-list__footer .social-list__context { flex: 1; margin-left: 12px; }
+.social-list__footer .social-list__context-picker:disabled,
+.social-list--footer:not(.has-list-context) .social-list__context { display: none; }
 .social-list__add {
   --btn-fs: var(--font-font-size-font-size_xs);
   --btn-gap: var(--offset-offset_2xs);
@@ -1358,7 +1383,11 @@ label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: s
 .demo-version input:checked::before { transform: translateX(12px); }
 #socialShapeCommon #socialColorToggle,
 #app:not(.previous-version) #socialShapeSettings > .social-size__dimensions,
-#socialWidgetDimensions:has(> #widgetSpacing) > :not(.social-settings__direction, #widgetSpacing) { display: none; }
+#socialWidgetDimensions:has(> #widgetSpacing) > :not(.social-settings__direction, #widgetSpacing, #socialWidgetSizeToggle),
+#socialWidgetDimensions:not(.is-proposal):has(> #widgetSpacing) > #socialWidgetSizeToggle,
+#socialWidgetDimensions.is-proposal #widgetSpacing > :not(.social-size__gap),
+#placementDirection[hidden],
+#socialSizeForm:has(> #placementDirection:not([hidden])) > .social-size__dimensions { display: none; }
 #socialWidgetDimensions > #widgetSpacing { grid-column: 1 / -1; padding: 0; row-gap: 4px; }
 #socialWidgetDimensions #socialSpacingGrid { row-gap: 8px; }
 #socialWidgetDimensions .social-size__gap { margin-block-start: 4px; }
@@ -1443,3 +1472,10 @@ label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: s
   background: var(--social-brand-swatch-gradient);
 }
 #socialColor[data-brand="true"] .social-color__current { opacity: var(--preview-opacity, 1); }
+
+#socialWidgetDimensions.is-proposal > #widgetSpacing { display: contents; }
+#socialWidgetDimensions.is-proposal #widgetSpacing .social-size__gap { display: contents; }
+#socialWidgetDimensions.is-proposal .social-size__gap .pe__num { width: 56px; }
+#placementDirection:not([hidden]) { display: flex; justify-content: flex-start; flex-direction: row; align-items: center; gap: 8px; }
+#placementDirection .pe__label { flex: none; width: auto; }
+#placementDirection .tumbler { flex: none; width: max-content; }
