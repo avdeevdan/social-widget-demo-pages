@@ -1107,6 +1107,20 @@ body > .social-color.pe { z-index: 105; }
 .social-list__context .input__control:disabled { display: none; }
 .social-list__context-value {
   min-width: 0;
+.social-list__head-actions, .social-list__head-binding { display: none; }
+.social-list--networks.social-list--header #socialListBody > .pe__card:has(.social-list__context),
+.social-list--networks.social-list--header.has-list-context #socialListTitle { display: none; }
+.social-list--networks.social-list--header:not(.has-list-context) .social-list__head-actions,
+.social-list--networks.social-list--header.has-list-context .social-list__head-binding {
+  display: flex; align-items: center; margin-left: 6px;
+}
+.social-list__head-actions .btn { width: 36px; height: 24px; padding: 0 10px; }
+.social-list__head-actions .btn__icon { font: 16px/1 "cbuc-icons"; }
+.social-list__head-actions { gap: 8px; }
+.social-list__head-binding { gap: 4px; }
+.social-list__head-binding .social-list__context-value { font-size: 16px; }
+#socialHeadClear { padding: 0; font: 16px/1 "cbuc-icons"; color: var(--icon-secondary_icon-color); }
+#socialHeadClear:hover { color: var(--text-text-color); }
   line-height: 20px;
   padding-inline: 1px;
   overflow: hidden;
@@ -1216,6 +1230,16 @@ body > .social-color.pe { z-index: 105; }
   --btn-gap: var(--offset-offset_2xs);
   --btn-ul-h: none;
   align-self: flex-start;
+.social-list__actions--edit .pe__done[hidden] { display: none; }
+.social-list__actions--edit .social-list__done-pale {
+  background: var(--background-contrast-pale_color);
+  color: var(--icon-success_icon-color);
+  box-shadow: none;
+  padding-bottom: 1px;
+}
+.social-list__actions--edit .social-list__done-pale:is(:hover, :active) {
+  background: var(--background-contrast-pale_hover_color);
+}
   margin: 2px 0 0 12px;
   padding-bottom: 1px;
 }

@@ -114,7 +114,9 @@
   const socialListContextValue = $('socialListContextValue');
   const socialListContextPicker = $('socialListContextPicker');
   const socialListClearContext = $('socialListClearContext');
-  const socialListAdd = socialList.querySelector('.social-list__add');
+  const footerAdd = socialList.querySelector('.social-list__add');
+  const headerAdd = $('socialHeadAdd');
+  let socialListAdd = footerAdd;
   const demoContext = 'Контрагент.Контакты.Соцсети';
   const socialSize = $('socialSize');
   const dimensionMenu = $('socialDimensionMenu');
@@ -1646,6 +1648,7 @@
   }
 
   function setSocialListContext(value, reposition = false) {
+    closeSocialAdd(false);
     draggedListEntry = null;
     const bound = Boolean(value);
     const hadContext = Boolean(socialListContext.value);
@@ -1655,6 +1658,9 @@
     socialListContextValue.hidden = !bound;
     socialListContextPicker.disabled = bound;
     socialListClearContext.hidden = !bound;
+    socialList.classList.toggle('has-list-context', bound);
+    $('socialHeadValue').textContent = bound ? `[${value.split('.').at(-1)}]` : '';
+    $('socialHeadValue').title = value;
     if (hadContext && !bound) {
       const manualNetworks = new Set(['vkontakte', 'max', 'ok']);
       listDraft = listDraft
@@ -1697,6 +1703,14 @@
     selectSocialListContext();
   });
   socialListContextPicker.addEventListener('click', selectSocialListContext);
+  $('socialHeadPicker').addEventListener('click', () => {
+    setSocialListContext(demoContext, true);
+    $('socialHeadClear').focus({ preventScroll: true });
+  });
+  $('socialHeadClear').addEventListener('click', () => {
+    setSocialListContext('', true);
+    headerAdd.focus({ preventScroll: true });
+  });
   socialListClearContext.addEventListener('click', () => {
     setSocialListContext('', true);
     socialListContext.focus({ preventScroll: true });
@@ -1715,8 +1729,8 @@
     }
     const allowContextAdd = bound && itemScenario === 'always-add';
     socialListManual.hidden = bound && itemScenario === 'hide-with-context';
-    socialListAdd.hidden = bound && !allowContextAdd;
-    socialListAdd.setAttribute('aria-haspopup', !bound && (manualListHasRemovals || draftRemovedItem) ? 'false' : 'dialog');
+    footerAdd.hidden = socialListAdd === headerAdd || (bound && !allowContextAdd);
+    footerAdd.setAttribute('aria-haspopup', !bound && (manualListHasRemovals || draftRemovedItem) ? 'false' : 'dialog');
     socialListRows.replaceChildren();
     listDraft.forEach((entry) => {
       const readonly = bound && !(entry.manual && allowContextAdd);
@@ -1819,11 +1833,14 @@
     done.className = 'pe__done pe__done--m';
     done.textContent = '\uE75E';
     done.setAttribute('aria-label', 'Сохранить ссылку · ' + label);
+    const paleDone = done.cloneNode(true);
+    paleDone.classList.add('social-list__done-pale');
+    done.hidden = true;
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.textContent = '\uE66C';
     cancel.setAttribute('aria-label', 'Отменить редактирование · ' + label);
-    editActions.append(done, cancel);
+    editActions.append(done, paleDone, cancel);
     row.append(input, actions, editActions);
 
     let originalValue;
@@ -1860,7 +1877,9 @@
       input.focus({ preventScroll: true });
     });
     input.addEventListener('input', () => { entry.value = input.value; });
-    done.addEventListener('click', () => finishEdit(true, true));
+    for (const button of [done, paleDone]) {
+      button.addEventListener('click', () => finishEdit(true, true));
+    }
     cancel.addEventListener('click', () => finishEdit(false, true));
     row.addEventListener('focusout', (event) => {
       if (!row.contains(event.relatedTarget)) finishEdit(true, false);
@@ -2799,7 +2818,8 @@
       else resetSocialList();
     }
   });
-  socialListAdd.addEventListener('click', addListItem);
+  footerAdd.addEventListener('click', addListItem);
+  headerAdd.addEventListener('click', openSocialAdd);
   socialList.querySelector('.pe__done').addEventListener('click', () => {
     if (!socialShapeSettings.hidden) {
       closeSocialShape(true);
@@ -3533,6 +3553,9 @@
   function currentDemoShortcut() {
     if (!sel.isConnected) return widgetShopTrigger ? widgetShopToggle : null;
     if (!socialSize.hidden) return socialSizeToggle;
+  scenarioGroups.addEventListener('change', () => {
+    if (!stackToolbar.hidden) selectStack(false);
+  }, true);
     if (!socialColor.hidden && activeColorTrigger === socialToolbarColorToggle) return socialToolbarColorToggle;
     if (!socialStyle.hidden && activeStyleTrigger === socialStyleToggle) return socialStyleToggle;
     if (socialList.hidden) return null;
@@ -3565,6 +3588,7 @@
 
   function openDemoShortcut(trigger) {
     const current = currentDemoShortcut();
+    $('socialListVariants').hidden = parentShortcut !== socialListToggle;
     if (current === trigger) return;
     if (trigger === socialAppearanceToggle && current === socialGeneralToggle) {
       trigger.click();
@@ -3613,6 +3637,12 @@
         renderItemColor(itemColor);
       }
       openDemoShortcut(socialStyleToggle);
+    } else if (target.name === 'socialListVariant') {
+      closeSocialAdd(false);
+      const inHeader = target.value === 'header';
+      socialListAdd = inHeader ? headerAdd : footerAdd;
+      socialList.classList.toggle('social-list--header', inHeader);
+      renderSocialList(true);
     } else return;
     syncDemoScenarios();
   });

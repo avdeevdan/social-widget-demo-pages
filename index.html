@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=209">
+<link rel="stylesheet" href="styles.css?v=211">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -269,6 +269,14 @@
                         <header class="pe__head">
                           <button type="button" class="pe__back" aria-label="Назад к настройкам" hidden>&#xEB9E;</button>
                           <h2 class="pe__name pe__name--static" id="socialListTitle">Соцсети</h2>
+                          <div class="social-list__head-actions">
+                            <button type="button" class="btn btn--filled btn--style-pale btn--size-m" id="socialHeadAdd" aria-label="Добавить соцсеть" aria-haspopup="dialog" aria-controls="socialAdd" aria-expanded="false"><span class="btn__icon" aria-hidden="true">&#xEADD;</span></button>
+                            <button type="button" class="btn btn--filled btn--style-pale btn--size-m" id="socialHeadPicker" aria-label="Выбрать данные из контекста"><span class="btn__icon" aria-hidden="true">&#xEA6E;</span></button>
+                          </div>
+                          <div class="social-list__head-binding">
+                            <span class="social-list__context-value" id="socialHeadValue"></span>
+                            <button type="button" id="socialHeadClear" aria-label="Очистить данные из контекста">&#xE66C;</button>
+                          </div>
                           <div class="pe__cmds">
                             <button type="button" class="pe__reset" aria-label="Сбросить изменения">&#xE629;</button>
                             <button type="button" class="pe__done" aria-label="Сохранить и выйти">&#xE75E;</button>
@@ -811,6 +819,10 @@
     <div class="df-options" id="socialTypicalScenarios" role="radiogroup" aria-label="Сценарии типового состояния">
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialListToggle"><span>Окно списка соцсетей</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialStyleToggle"><span>Выбор стиля</span></label>
+      <div id="socialListVariants" role="radiogroup" aria-label="Вариант окна списка соцсетей" hidden>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="default" checked><span>По умолчанию</span></label>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="header"><span>Все в шапке</span></label>
+      </div>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialToolbarColorToggle"><span>Окно выбора цвета</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialSizeToggle"><span>Окно размера</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialGeneralToggle"><span>Общие настройки</span></label>
@@ -860,6 +872,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=179"></script>
+<script src="app.js?v=181"></script>
 </body>
 </html>
