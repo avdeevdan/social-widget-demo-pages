@@ -1093,20 +1093,6 @@ body > .social-color.pe { z-index: 105; }
 .social-size__header-steps { margin-left: 6px; }
 .social-settings__step { font: 14px/1 "cbuc-icons"; }
 .social-settings__step:disabled { color: var(--icon-readonly_icon-color); cursor: default; }
-.social-list__context { gap: 8px; }
-#app:not(.previous-version) .social-list__context-picker:disabled { display: none; }
-.input.social-list__context .input__field:focus-within {
-  --in-line: var(--border-unaccented_border-color);
-}
-.social-list__context .input__control { cursor: pointer; caret-color: transparent; }
-.social-list__context .input__field:has(.input__control:disabled) {
-  align-items: center;
-  padding-bottom: 0;
-  border-bottom-color: transparent;
-}
-.social-list__context .input__control:disabled { display: none; }
-.social-list__context-value {
-  min-width: 0;
 .social-list__head-actions, .social-list__head-binding { display: none; }
 .social-list--networks.social-list--header #socialListBody > .pe__card:has(.social-list__context),
 .social-list--networks.social-list--header.has-list-context #socialListTitle { display: none; }
@@ -1121,6 +1107,20 @@ body > .social-color.pe { z-index: 105; }
 .social-list__head-binding .social-list__context-value { font-size: 16px; }
 #socialHeadClear { padding: 0; font: 16px/1 "cbuc-icons"; color: var(--icon-secondary_icon-color); }
 #socialHeadClear:hover { color: var(--text-text-color); }
+.social-list__context { gap: 8px; }
+#app:not(.previous-version) .social-list__context-picker:disabled { display: none; }
+.input.social-list__context .input__field:focus-within {
+  --in-line: var(--border-unaccented_border-color);
+}
+.social-list__context .input__control { cursor: pointer; caret-color: transparent; }
+.social-list__context .input__field:has(.input__control:disabled) {
+  align-items: center;
+  padding-bottom: 0;
+  border-bottom-color: transparent;
+}
+.social-list__context .input__control:disabled { display: none; }
+.social-list__context-value {
+  min-width: 0;
   line-height: 20px;
   padding-inline: 1px;
   overflow: hidden;
@@ -1216,6 +1216,16 @@ body > .social-color.pe { z-index: 105; }
   text-decoration: none;
 }
 .social-list__actions .social-list__remove { color: var(--icon-danger_icon-color); }
+.social-list__actions--edit .pe__done[hidden] { display: none; }
+.social-list__actions--edit .social-list__done-pale {
+  background: var(--background-contrast-pale_color);
+  color: var(--icon-success_icon-color);
+  box-shadow: none;
+  padding-bottom: 1px;
+}
+.social-list__actions--edit .social-list__done-pale:is(:hover, :active) {
+  background: var(--background-contrast-pale_hover_color);
+}
 .social-list__actions--edit > button:not(.pe__done) {
   color: var(--icon-label_icon-color);
   font-size: var(--icon-icon_size-icon-size_st);
@@ -1230,16 +1240,6 @@ body > .social-color.pe { z-index: 105; }
   --btn-gap: var(--offset-offset_2xs);
   --btn-ul-h: none;
   align-self: flex-start;
-.social-list__actions--edit .pe__done[hidden] { display: none; }
-.social-list__actions--edit .social-list__done-pale {
-  background: var(--background-contrast-pale_color);
-  color: var(--icon-success_icon-color);
-  box-shadow: none;
-  padding-bottom: 1px;
-}
-.social-list__actions--edit .social-list__done-pale:is(:hover, :active) {
-  background: var(--background-contrast-pale_hover_color);
-}
   margin: 2px 0 0 12px;
   padding-bottom: 1px;
 }

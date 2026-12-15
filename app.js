@@ -3544,6 +3544,9 @@
 
   const widgetColumn = sel.parentElement;
   const scenarioGroups = $('socialScenarioGroups');
+  scenarioGroups.addEventListener('change', () => {
+    if (!stackToolbar.hidden) selectStack(false);
+  }, true);
   const emptyScenarios = $('socialEmptyScenarios');
   const typicalScenarios = $('socialTypicalScenarios');
   const typicalGroups = scenarioGroups.querySelectorAll('[data-social-typical-group]');
@@ -3553,9 +3556,6 @@
   function currentDemoShortcut() {
     if (!sel.isConnected) return widgetShopTrigger ? widgetShopToggle : null;
     if (!socialSize.hidden) return socialSizeToggle;
-  scenarioGroups.addEventListener('change', () => {
-    if (!stackToolbar.hidden) selectStack(false);
-  }, true);
     if (!socialColor.hidden && activeColorTrigger === socialToolbarColorToggle) return socialToolbarColorToggle;
     if (!socialStyle.hidden && activeStyleTrigger === socialStyleToggle) return socialStyleToggle;
     if (socialList.hidden) return null;
@@ -3578,6 +3578,7 @@
     scenarioGroups.querySelector(`[name="socialDemoState"][value="${empty ? 'empty' : 'typical'}"]`).checked = true;
     for (const option of shortcutOptions) option.checked = option.value === parentShortcut?.id;
     advancedScenario.hidden = parentShortcut !== socialGeneralToggle;
+    $('socialListVariants').hidden = parentShortcut !== socialListToggle;
     advancedScenario.querySelector('input').checked = advanced;
 
     const listMode = context ? 'context' : 'manual';
@@ -3588,7 +3589,6 @@
 
   function openDemoShortcut(trigger) {
     const current = currentDemoShortcut();
-    $('socialListVariants').hidden = parentShortcut !== socialListToggle;
     if (current === trigger) return;
     if (trigger === socialAppearanceToggle && current === socialGeneralToggle) {
       trigger.click();
@@ -3626,6 +3626,12 @@
       openDemoShortcut(socialListToggle);
     } else if (target.name === 'socialDemoShortcut' || target.name === 'socialDemoDetail') {
       openDemoShortcut($(target.value));
+    } else if (target.name === 'socialListVariant') {
+      closeSocialAdd(false);
+      const inHeader = target.value === 'header';
+      socialListAdd = inHeader ? headerAdd : footerAdd;
+      socialList.classList.toggle('social-list--header', inHeader);
+      renderSocialList(true);
     } else if (target.name === 'socialDemoListMode') {
       openDemoShortcut(socialListToggle);
       setSocialListContext(target.value === 'context' ? demoContext : '', true);
@@ -3637,12 +3643,6 @@
         renderItemColor(itemColor);
       }
       openDemoShortcut(socialStyleToggle);
-    } else if (target.name === 'socialListVariant') {
-      closeSocialAdd(false);
-      const inHeader = target.value === 'header';
-      socialListAdd = inHeader ? headerAdd : footerAdd;
-      socialList.classList.toggle('social-list--header', inHeader);
-      renderSocialList(true);
     } else return;
     syncDemoScenarios();
   });
