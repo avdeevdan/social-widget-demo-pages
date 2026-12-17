@@ -1729,7 +1729,7 @@
   socialListContextPicker.addEventListener('click', selectSocialListContext);
   function bindListContext() {
     setSocialListContext(demoContext, true);
-    (socialListAdd === headerAdd ? $('socialHeadClear') : socialListClearContext).focus({ preventScroll: true });
+    (socialList.classList.contains('social-list--header') ? $('socialHeadClear') : socialListClearContext).focus({ preventScroll: true });
   }
   $('socialHeadPicker').addEventListener('click', bindListContext);
   $('socialFooterPicker').addEventListener('click', bindListContext);
@@ -1739,7 +1739,7 @@
   });
   socialListClearContext.addEventListener('click', () => {
     setSocialListContext('', true);
-    (listBinding.parentElement === bindingCard ? socialListContext : footerAdd).focus({ preventScroll: true });
+    socialListAdd.focus({ preventScroll: true });
   });
 
   function renderSocialList(reposition = true) {
@@ -2812,10 +2812,7 @@
     socialList.querySelector('.pe__close').focus({ preventScroll: true });
   }
   socialListToggle.addEventListener('click', openSocialList);
-  socialGeneralToggle.addEventListener('click', event => {
-    openSocialList(event);
-    setGeneralVariant(false);
-  });
+  socialGeneralToggle.addEventListener('click', openSocialList);
   socialList.querySelector('.pe__close').addEventListener('click', () => closeSocialList(true));
   socialAppearanceToggle.addEventListener('click', (event) => {
     if (usesFlexbeButtonSettings()) openSocialShape(event);
@@ -3428,20 +3425,14 @@
   scenarioPanelTop.after(scenarios);
 
   const previousVersion = $('previousVersion');
-  function setGeneralVariant(proposal) {
-    $('generalVariants').querySelector(proposal ? '[value="proposal"]' : '[value="current"]').checked = true;
-    socialWidgetDimensions.classList.toggle('is-proposal', proposal);
-    directionControls[0].textContent = proposal ? 'Расположение' : 'Направление';
-    socialWidgetSizeToggle.setAttribute('aria-label', proposal ? 'Расположение' : 'Размер виджета');
-    positionSocialPopups();
-  }
-
   function updateDemoVersion() {
     const previous = previousVersion.checked;
     const advanced = !socialShapeSettings.hidden;
     if (!socialSize.hidden) closeSocialSize(false);
     if (advanced) closeSocialShape(false);
-    setGeneralVariant(false);
+    socialWidgetDimensions.classList.toggle('is-proposal', !previous);
+    directionControls[0].textContent = previous ? 'Направление' : 'Расположение';
+    socialWidgetSizeToggle.setAttribute('aria-label', previous ? 'Размер виджета' : 'Расположение');
     constructor.classList.toggle('previous-version', previous);
     socialSizeToggle.hidden = !previous;
     frame.panel.querySelector('[value="socialSizeToggle"]').closest('label').hidden = !previous;
@@ -3505,7 +3496,7 @@
     constructor.classList.toggle('has-brand-picker', hasWidgetAppearance());
     const inlineDirection = hasInlineDirection();
     const widgetAppearance = hasWidgetAppearance();
-    directionControls[0].textContent = widgetAppearance ? 'Направление' : 'Расположение';
+    directionControls[0].textContent = widgetAppearance && previousVersion.checked ? 'Направление' : 'Расположение';
     const hasContentMenu = inlineDirection || widgetAppearance;
     socialContentControls.hidden = !hasContentMenu;
     socialContentTumbler.hidden = hasContentMenu;
@@ -3590,12 +3581,22 @@
   function setSocialListVariant(value) {
     const inHeader = value === 'header';
     const inFooter = value === 'footer';
-    socialListAdd = inHeader ? headerAdd : footerAdd;
+    const aboveItems = value === 'items';
+    const heading = $('socialItemsHeading');
+    heading.hidden = !aboveItems;
+    socialListAdd = inFooter ? footerAdd : headerAdd;
+    socialList.classList.toggle('social-list--items', aboveItems);
     socialList.classList.toggle('social-list--header', inHeader);
     socialList.classList.toggle('social-list--footer', inFooter);
-    bindingCard.hidden = inFooter;
-    if (inFooter) footerAdd.after(listBinding);
-    else bindingCard.append(listBinding);
+    bindingCard.hidden = !inHeader;
+    if (aboveItems) {
+      heading.append(headerAdd, $('socialFooterPicker'), listBinding);
+    } else {
+      $('socialHeadPicker').before(headerAdd);
+      footerAdd.after($('socialFooterPicker'));
+      if (inFooter) footerAdd.after(listBinding);
+      else bindingCard.append(listBinding);
+    }
   }
   setSocialListVariant(scenarioGroups.querySelector('[name="socialListVariant"]:checked').value);
   scenarioGroups.addEventListener('change', () => {
@@ -3604,7 +3605,6 @@
   const emptyScenarios = $('socialEmptyScenarios');
   const typicalScenarios = $('socialTypicalScenarios');
   const typicalGroups = scenarioGroups.querySelectorAll('[data-social-typical-group]');
-  const generalVariants = $('generalVariants');
   const shortcutOptions = scenarioGroups.querySelectorAll('[name="socialDemoShortcut"]');
 
   function currentDemoShortcut() {
@@ -3631,7 +3631,6 @@
     const state = empty ? 'empty' : 'typical';
     scenarioGroups.querySelector(`[name="socialDemoState"][value="${state}"]`).checked = true;
     for (const option of shortcutOptions) option.checked = option.value === shortcut?.id;
-    generalVariants.hidden = shortcut !== socialGeneralToggle || previousVersion.checked;
     $('socialListVariants').hidden = shortcut !== socialListToggle;
 
 
@@ -3644,7 +3643,6 @@
   function openDemoShortcut(trigger) {
     const current = currentDemoShortcut();
     if (!placementDirection.hidden) closeSocialSize(false);
-    if (trigger === socialGeneralToggle) setGeneralVariant(false);
     if (current === trigger) return;
     if (trigger === socialAppearanceToggle) {
       if (current !== socialGeneralToggle) openDemoShortcut(socialGeneralToggle);
@@ -3682,9 +3680,6 @@
       openDemoShortcut(socialListToggle);
     } else if (target.name === 'socialDemoShortcut') {
       openDemoShortcut($(target.value));
-    } else if (target.name === 'generalVariant') {
-      if (!placementDirection.hidden) closeSocialSize(false);
-      setGeneralVariant(target.value === 'proposal');
     } else if (target.name === 'socialListVariant') {
       closeSocialAdd(false);
       setSocialListVariant(target.value);

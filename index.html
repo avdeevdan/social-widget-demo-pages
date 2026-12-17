@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=217">
+<link rel="stylesheet" href="styles.css?v=220">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -298,6 +298,9 @@
                             </div>
                           </div>
                           <div class="pe__card social-list__card" id="socialListManual">
+                            <div id="socialItemsHeading" hidden>
+                              <strong>Пункты</strong>
+                            </div>
                             <div id="socialListRows"></div>
                             <div id="socialListEmpty" class="social-list__empty" hidden>Вы можете <button type="button" class="btn btn--link btn--style-link btn--size-m" id="socialListEmptyAdd" aria-haspopup="dialog" aria-controls="socialAdd">добавить</button> сюда соцсети.</div>
                             <div class="social-list__footer">
@@ -824,18 +827,14 @@
     <div class="df-options" id="socialTypicalScenarios" role="radiogroup" aria-label="Сценарии типового состояния">
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialListToggle"><span>Окно списка соцсетей</span></label>
       <div id="socialListVariants" role="radiogroup" aria-label="Вариант окна списка соцсетей" hidden>
-        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="footer" checked><span>Привязка внизу</span></label>
-        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="default"><span>Отдельная группа</span></label>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="items" checked><span>Как в списочном ред.</span></label>
+        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="footer"><span>Привязка внизу</span></label>
         <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="socialListVariant" value="header"><span>Все в шапке</span></label>
       </div>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialStyleToggle"><span>Выбор стиля</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialToolbarColorToggle"><span>Окно выбора цвета</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialSizeToggle"><span>Окно размера</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialGeneralToggle"><span>Общие настройки</span></label>
-      <div id="generalVariants" role="radiogroup" aria-label="Вариант общих настроек" hidden>
-        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="generalVariant" value="current" checked><span>Текущая</span></label>
-        <label class="social-scenarios__option social-scenarios__option--nested"><input type="radio" name="generalVariant" value="proposal"><span>Предложение</span></label>
-      </div>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="socialAppearanceToggle"><span>Расширенная настройка стиля</span></label>
     </div>
     <section data-social-typical-group aria-labelledby="socialListScenariosTitle">
@@ -882,6 +881,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=189"></script>
+<script src="app.js?v=190"></script>
 </body>
 </html>

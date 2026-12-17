@@ -1102,8 +1102,8 @@ body > .social-color.pe { z-index: 105; }
 .social-list--networks.social-list--header.has-list-context .social-list__head-binding {
   display: flex; align-items: center; margin-left: 6px;
 }
-.social-list__head-actions .btn { width: 36px; height: 24px; padding: 0 10px; }
-.social-list__head-actions .btn__icon { font: 16px/1 "cbuc-icons"; }
+:is(.social-list__head-actions, #socialItemsHeading) .btn { width: 36px; height: 24px; padding: 0 10px; }
+:is(.social-list__head-actions, #socialItemsHeading) .btn__icon { font: 16px/1 "cbuc-icons"; }
 .social-list__head-actions { gap: 8px; }
 .social-list__head-binding { gap: 4px; }
 .social-list__head-binding .social-list__context-value { font-size: 16px; }
@@ -1252,6 +1252,23 @@ body > .social-color.pe { z-index: 105; }
 }
 .social-list__empty .btn { padding: 0; height: auto; }
 #socialFooterPicker { display: none; }
+#socialItemsHeading:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding-inline: 12px;
+}
+#socialItemsHeading strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-text-color);
+}
+.social-list--items:not(.has-list-context) #socialFooterPicker { display: block; margin-left: auto; }
+.social-list--items .social-list__footer,
+.social-list--items:not(.has-list-context) #socialItemsHeading .social-list__context,
+.social-list--items.has-list-context #socialItemsHeading > :not(.social-list__context),
+#socialItemsHeading .social-list__context-picker:disabled { display: none; }
 .social-list--footer .social-list__footer {
   display: flex; align-items: center; justify-content: space-between;
   min-height: 26px; padding-right: 12px;
@@ -1479,3 +1496,4 @@ label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: s
 #placementDirection:not([hidden]) { display: flex; justify-content: flex-start; flex-direction: row; align-items: center; gap: 8px; }
 #placementDirection .pe__label { flex: none; width: auto; }
 #placementDirection .tumbler { flex: none; width: max-content; }
+.social-list--items #socialListManual { padding-top: 8px; }
