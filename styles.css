@@ -1267,8 +1267,17 @@ body > .social-color.pe { z-index: 105; }
 .social-list--items:not(.has-list-context) #socialFooterPicker { display: block; margin-left: auto; }
 .social-list--items .social-list__footer,
 .social-list--items:not(.has-list-context) #socialItemsHeading .social-list__context,
-.social-list--items.has-list-context #socialItemsHeading > :not(.social-list__context),
+.social-list--items.has-list-context #socialItemsHeading > button,
 #socialItemsHeading .social-list__context-picker:disabled { display: none; }
+#socialItemsHeading .social-list__context { min-width: 0; flex: 1; }
+.has-list-context #socialItemsHeading.binding-below {
+  display: grid;
+  grid-template-rows: 24px 24px;
+  height: auto;
+  gap: 0;
+  justify-items: start;
+}
+#socialItemsHeading.binding-below .social-list__context-value { font-size: 13px; }
 .social-list--footer .social-list__footer {
   display: flex; align-items: center; justify-content: space-between;
   min-height: 26px; padding-right: 12px;

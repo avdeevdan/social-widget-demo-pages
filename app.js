@@ -3581,9 +3581,10 @@
   function setSocialListVariant(value) {
     const inHeader = value === 'header';
     const inFooter = value === 'footer';
-    const aboveItems = value === 'items';
+    const aboveItems = value === 'items' || value === 'below';
     const heading = $('socialItemsHeading');
     heading.hidden = !aboveItems;
+    heading.classList.toggle('binding-below', value === 'below');
     socialListAdd = inFooter ? footerAdd : headerAdd;
     socialList.classList.toggle('social-list--items', aboveItems);
     socialList.classList.toggle('social-list--header', inHeader);
