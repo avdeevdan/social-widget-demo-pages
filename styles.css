@@ -1270,6 +1270,7 @@ body > .social-color.pe { z-index: 105; }
 .social-list--items.has-list-context #socialItemsHeading > button,
 #socialItemsHeading .social-list__context-picker:disabled { display: none; }
 #socialItemsHeading .social-list__context { min-width: 0; flex: 1; }
+.has-list-context #socialItemsHeading:not(.binding-below) .social-list__context { transform: translateY(1px); }
 .has-list-context #socialItemsHeading.binding-below {
   display: grid;
   grid-template-rows: 24px 24px;
