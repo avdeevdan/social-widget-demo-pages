@@ -3242,6 +3242,7 @@
   });
 
   document.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('#exampleCard')) return;
     if (activeDimensionTrigger) {
       if (dimensionMenu.contains(event.target)) return;
       if (!activeDimensionTrigger.contains(event.target)) closeDimensionMenu(false);
@@ -3421,8 +3422,12 @@
   });
   const scenarios = $('socialScenarioTemplate').content.cloneNode(true);
   const scenarioPanelTop = frame.panel.querySelector('.df-panel__top');
-  scenarioPanelTop.append(scenarios.querySelector('#socialScenarioGroups'));
+  scenarioPanelTop.append(scenarios.querySelector('#exampleCard'), scenarios.querySelector('#socialScenarioGroups'));
   scenarioPanelTop.after(scenarios);
+
+  $('showExample').addEventListener('change', ({ target }) => {
+    constructor.classList.toggle('is-skeleton', !target.checked);
+  });
 
   const previousVersion = $('previousVersion');
   function updateDemoVersion() {

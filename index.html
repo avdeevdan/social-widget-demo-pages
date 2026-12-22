@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=223">
+<link rel="stylesheet" href="styles.css?v=233">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -816,6 +816,12 @@
   </div>
 </template>
 <template id="socialScenarioTemplate">
+  <div class="df-card df-card--scen" id="exampleCard">
+    <label class="df-options demo-version">
+      <input type="checkbox" role="switch" id="showExample" autocomplete="off" checked>
+      Пример внедрения
+    </label>
+  </div>
   <div class="df-card df-card--scen social-scenarios" id="socialScenarioGroups">
     <div class="df-options" role="radiogroup" aria-label="Состояние демки">
       <label class="social-scenarios__option"><input type="radio" name="socialDemoState" value="empty"><span>Пустое</span></label>
@@ -882,6 +888,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=191"></script>
+<script src="app.js?v=196"></script>
 </body>
 </html>

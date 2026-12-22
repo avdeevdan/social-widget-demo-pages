@@ -152,6 +152,108 @@ body.is-resizing{cursor:ew-resize;user-select:none}
 .foot__copy > span{transform:translateY(1px)}
 .stk.is-ctx{border-color:color-mix(in srgb,var(--border-success_border-color,#50ce68) 50%,transparent)}
 .stk.is-ctx-near{border-color:var(--border-success_border-color,#50ce68)}
+
+/* Пример выключен: исходные элементы сохраняют размеры под заглушками. */
+.is-skeleton {
+  --skeleton-fill: #e7e7e9;
+  --skeleton-strong: #dedee2;
+  --skeleton-panel: #e1e0e5;
+}
+.is-skeleton :is(.bhd__title, .bhd__center, .bhd__actions, .env-side__nav, .env-help, .lsb__panel) {
+  visibility: hidden;
+  pointer-events: none;
+}
+.is-skeleton .lsb { pointer-events: none; }
+.is-skeleton .lsb__line { width: 24px; }
+.is-skeleton .lsb__line.is-active { width: 28px; }
+.is-skeleton .bhd__actions { position: relative; }
+.is-skeleton :is(.bhd__title, .bhd__center, .bhd__actions, .env-side__nav)::before {
+  content: "";
+  visibility: visible;
+  pointer-events: none;
+  background: var(--skeleton-panel);
+}
+.is-skeleton .bhd__title::before {
+  flex: none;
+  width: 185px;
+  height: 17px;
+  border-radius: 4px;
+}
+.is-skeleton .bhd__center::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+.is-skeleton .bhd__center::after {
+  content: "";
+  visibility: visible;
+  position: absolute;
+  inset: 1px auto 1px 1px;
+  width: 38px;
+  border-radius: 16px;
+  background: white;
+}
+.is-skeleton .bhd__actions::before {
+  position: absolute;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: -44px 0 #0ca332, -88px 0 0 -2px var(--skeleton-panel), -126px 0 0 -2px var(--skeleton-panel);
+}
+.is-skeleton .env-side__nav::before {
+  position: absolute;
+  top: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: 0 50px var(--skeleton-panel), 0 100px var(--skeleton-panel), 0 150px var(--skeleton-panel);
+}
+.is-skeleton:has(.foot__cell) #widgetShopToggle {
+  visibility: visible;
+  pointer-events: auto;
+  position: relative;
+}
+.is-skeleton:has(.foot__cell) .env-side__nav::before {
+  background: transparent;
+
+}
+.is-skeleton :is(.hero, .foot__row1, .foot__addr, .foot__phones, .foot__apps, .foot__copy) {
+  visibility: hidden;
+  pointer-events: none;
+}
+.is-skeleton :is(.hero__title, .foot__col .leaf, .foot__region, .foot__phones span) {
+  width: fit-content;
+  max-width: 100%;
+}
+.is-skeleton :is(.hero__title, .hero__text, .hero__agree, .hero__note, .field, .cta,
+                 .foot__col .leaf, .foot__region, .foot__addr span, .foot__phones span,
+                 .foot__apps span, .foot__copy) {
+  position: relative;
+  &::before {
+    content: "";
+    visibility: visible;
+    position: absolute;
+    inset: 50% 0 auto;
+    transform: translateY(-50%);
+    height: var(--placeholder-height, 11px);
+    border-radius: var(--placeholder-radius, 12px);
+    background: var(--placeholder-color, var(--skeleton-fill));
+    pointer-events: none;
+  }
+}
+.is-skeleton :is(.foot__col h3, .foot__region, .hero__title) {
+  --placeholder-height: 15px;
+  --placeholder-color: var(--skeleton-strong);
+}
+.is-skeleton :is(.hero__title, .foot__review, .foot__apps span, .foot__copy) { --placeholder-height: 20px; }
+.is-skeleton :is(.field, .cta) { --placeholder-height: 100%; }
+.is-skeleton .cta { --placeholder-radius: 27px; }
+.is-skeleton :is(.hero__text, .hero__note, .hero__agree) {
+  --placeholder-height: calc(100% - 8px);
+  --placeholder-radius: 6px;
+  --placeholder-color: #f1f1f3;
+}
 .stk.is-stack-selected {
   position: relative;
   z-index: 5;
@@ -1398,7 +1500,8 @@ label:has(.tumbler__input:checked) #socialStyleCustomSwatch:hover { transform: s
 .social-list[data-appearance-scenario="flexbe"] #socialCompactSize #socialItemSizeToggle { display: none; }
 #socialShapeCommon:not([hidden]) { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 4px; }
 #socialShapeCommon .social-settings__compact-style { display: flex; align-items: center; gap: 8px; }
-.demo-version.df-card { flex-direction: row; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
+.demo-version.df-card, #exampleCard .demo-version { flex-direction: row; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
+#exampleCard .demo-version { padding: 8px 6px; }
 .demo-version input {
   appearance: none; width: 30px; height: 18px; margin: 0; border-radius: 12px;
   background: #cfd5df; cursor: pointer;
