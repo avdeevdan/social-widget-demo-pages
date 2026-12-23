@@ -49,6 +49,14 @@
   const socialButtonPresets = $('socialButtonPresets');
   const socialAdd = $('socialAdd');
   const constructor = $('app');
+  const sizeExamples = $('sizeExamples');
+  function placeInProperties(panel) {
+    if (sizeExamples.hidden) return false;
+    const area = $('propertyExample');
+    panel.style.left = area.offsetLeft + (area.clientWidth - panel.offsetWidth) / 2 + 'px';
+    panel.style.top = Math.max(8, (area.clientHeight - panel.offsetHeight) / 2) + 'px';
+    return true;
+  }
   const socialList = $('socialList');
   const socialListHead = socialList.querySelector('.pe__head');
   const socialListToggle = $('socialListToggle');
@@ -153,7 +161,13 @@
   let activeStyleTrigger = socialStyleToggle;
   let previousButtonStyle = null;
   const itemSizes = ['m', 'xl', '5xl'];
-  const itemSizePixels = { m: 24, xl: 32, '5xl': 48 };
+  const legacyItemHeights = { m: 24, xl: 32, '5xl': 48 };
+  function socialToken(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue('--social-' + name).trim();
+  }
+  function itemSizePixels(size) {
+    return parseFloat(socialToken('height-' + size)) || legacyItemHeights[size];
+  }
   let itemSize = 'xl';
   let draftItemSize = itemSize;
   const itemLayouts = new Map();
@@ -529,6 +543,7 @@
     if (socialStyle.hidden) return;
     const popup = socialStyle;
     popup.classList.remove('is-above');
+    if (activeStyleTrigger === socialStyleToggle && placeInProperties(popup)) return;
     const panel = popup.getBoundingClientRect();
     if (activeStyleTrigger === itemToolbarStyle) {
       const toolbar = socialItemToolbar.getBoundingClientRect();
@@ -593,6 +608,7 @@
       return;
     }
     if (popup === socialList) {
+      if (placeInProperties(popup)) return;
       const itemPanel = trigger === socialItemGeneralToggle;
       const anchor = (itemPanel ? selectedSocialItem : sel).getBoundingClientRect();
       const toolbar = itemPanel ? anchor : trigger.closest('.wg__toolbar').getBoundingClientRect();
@@ -654,6 +670,7 @@
 
   function positionSocialSize() {
     if (socialSize.hidden) return;
+    if (placeInProperties(socialSize)) return;
     if (activeSizeTrigger === itemToolbarSize) {
       positionItemPopup(socialSize);
       return;
@@ -807,7 +824,7 @@
     for (const axis of sizeAxes) {
       const field = sizeDimensionFields[axis];
       field.value = (axis === 'width' ? target?.offsetWidth : target?.offsetHeight)
-        ?? (parseFloat(layout?.[axis]) || itemSizePixels[draftItemSize]);
+        ?? (parseFloat(layout?.[axis]) || itemSizePixels(draftItemSize));
       const value = target?.style[axis] || layout?.[axis];
       const mode = value === '100%' ? 'fill' : value ? 'px' : 'auto';
       const modeField = sizeDimensionFields[axis + 'Mode'];
@@ -1051,13 +1068,13 @@
   let pickerValue = 0;
   const defaultSocialColor = getComputedStyle(sel).getPropertyValue('--social-default-color').trim();
   const colorPresets = [
-    { hex: '#f6733c' }, { hex: '#313d74' }, { hex: '#0ca52b' },
-    { hex: '#edb64b' }, { hex: '#dc190e' }, { hex: '#6554b6' }, { hex: '#333333' },
-    { hex: defaultSocialColor }, { hex: '#2562aa' },
+    { hex: '#f6733c', token: 'primary' }, { hex: '#313d74' }, { hex: '#0ca52b' },
+    { hex: '#edb64b' }, { hex: '#dc190e' }, { hex: '#6554b6' }, { hex: '#333333', token: 'ink' },
+    { hex: defaultSocialColor }, { hex: '#2562aa', token: 'link' },
     { hex: '#000000', opacity: 50 },
     { hex: '#fff7f2', pastel: true }, { hex: '#f3f6fe', pastel: true }, { hex: '#f2fff5', pastel: true },
     { hex: '#fffaf0', pastel: true }, { hex: '#fff4f4', pastel: true }, { hex: '#f6f2ff', pastel: true },
-    { hex: '#ffffff' },
+    { hex: '#ffffff', token: 'surface' },
   ];
 
   function socialColorValue(color) {
@@ -1138,6 +1155,7 @@
 
   function positionSocialColor() {
     if (socialColor.hidden) return;
+    if (!draggedColorPosition && activeColorTrigger === socialToolbarColorToggle && placeInProperties(socialColor)) return;
     if (draggedColorPosition) {
       const inBody = socialColor.parentElement === document.body;
       const x = inBody ? window.scrollX : 0;
@@ -1246,7 +1264,7 @@
   function socialColorResetValue() {
     const widgetProperty = activeColorTrigger.dataset.widgetColor;
     if (activeColorTrigger === shadowColorButton || (widgetProperty ?? activeColorTrigger.dataset.shapePicker) === 'shadow') return defaultShadow;
-    if (widgetProperty) return { hex: widgetProperty === 'border' ? '#d0d4d7' : '#ffffff', opacity: 100 };
+    if (widgetProperty) return { hex: widgetProperty === 'border' ? '#d0d4d7' : socialToken('surface') || '#ffffff', opacity: 100 };
     return activeColorTrigger.dataset.shapePicker && draftItemColor
       ? draftItemColor : { hex: defaultSocialColor, opacity: 100 };
   }
@@ -1338,7 +1356,9 @@
     const presets = property === 'text'
       ? colorPresets.filter(({ opacity, pastel }) => opacity === undefined && !pastel)
       : colorPresets;
-    $('socialColorPalette').replaceChildren(...presets.map(({ hex, opacity }) => {
+    $('socialColorPalette').replaceChildren(...presets.map(({ hex: fallback, opacity, token }) => {
+      const value = token && socialToken(token);
+      const hex = /^#[\da-f]{6}$/i.test(value) ? value : fallback;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pe__pal';
@@ -2735,7 +2755,7 @@
       if (standalone) itemSize = draftItemSize;
       if (appearanceScenario === 'flexbe') {
         const gap = parseFloat(getComputedStyle(socialItems).gap) || 0;
-        socialItems.style.gap = gap * itemSizePixels[draftItemSize] / itemSizePixels[previousSize] + 'px';
+        socialItems.style.gap = gap * itemSizePixels(draftItemSize) / itemSizePixels(previousSize) + 'px';
       }
       renderWidgetStyle(standalone ? appliedStyle : draftStyle);
       updateItemSizeButtons();
@@ -2744,7 +2764,7 @@
         for (const axis of ['width', 'height']) {
           const mode = axis + 'Mode';
           if (initialSize.get(mode) !== 'auto' || sizeFields[mode].value !== 'auto') continue;
-          sizeFields[axis].value = (axis === 'width' ? target?.offsetWidth : target?.offsetHeight) ?? itemSizePixels[draftItemSize];
+          sizeFields[axis].value = (axis === 'width' ? target?.offsetWidth : target?.offsetHeight) ?? itemSizePixels(draftItemSize);
           initialSize.set(axis, sizeFields[axis].value);
         }
       }
@@ -3067,6 +3087,7 @@
     if (!sel.isConnected) return;
     closeWidgetShop(false);
     closeWidgetEditors();
+    setSizeExamples(false);
     const cell = $('emptyCellTemplate').content.firstElementChild.cloneNode(true);
     cell.querySelector('.wg__action--widget').addEventListener('click', toggleWidgetShop);
     sel.replaceWith(cell);
@@ -3125,6 +3146,11 @@
   function closeSocialStyle(restoreFocus) {
     if (socialStyle.hidden) return;
     socialStyle.hidden = true;
+    if (socialStyle.parentElement === constructor) {
+      socialStyleToolbar.append(socialStyle);
+      socialStyle.style.removeProperty('top');
+      socialStyle.style.removeProperty('left');
+    }
     if (activeStyleTrigger !== socialStyleToggle) {
       if (activeStyleTrigger === socialItemStyle || activeStyleTrigger === itemToolbarStyle) markSocialStyle(socialButtonPresets, previousButtonStyle);
       previousButtonStyle = null;
@@ -3200,6 +3226,7 @@
       renderToolbarStyleMenu();
     }
     activeStyleTrigger = trigger;
+    if (!sizeExamples.hidden && trigger === socialStyleToggle) constructor.append(socialStyle);
     socialStyle.hidden = false;
     setPopupTrigger(trigger, true);
     positionSocialStyle();
@@ -3376,6 +3403,13 @@
   /* Рамка demo-frame: сцена 1600×900 в натуральную величину, панель сценариев справа */
   const frame = DemoFrame.mount({
     stage: $('stage'),
+    head: {
+      title: 'Виджет "Соцсети"',
+      href: '#',
+      version: '27.2100',
+      status: 'Запущено эл. согласование 10.12.26',
+    },
+    headHeight: 104,
     top: 4,
     devices: [{ id: 'monitor', icon: 'monitor', size: '1600×900', name: 'монитор' }],
     fixedScale: 1,   // демо всегда 1:1 — одинаково в любом браузере; в маленьком окне страница прокручивается
@@ -3385,10 +3419,6 @@
       st.style.transform = st.style.transform.replace(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/, (m, a, b) =>
         'translate(' + Math.round(a * dpr()) / dpr() + 'px, ' + Math.round(b * dpr()) / dpr() + 'px)');
     },
-    links: [{
-      title: 'Макет в Figma (старый)',
-      href: 'https://www.figma.com/proto/Cak6hfSHCqF9He4GEkK7CM/%D0%92%D0%B8%D0%B4%D0%B6%D0%B5%D1%82-%D0%A1%D0%BE%D1%86%D1%81%D0%B5%D1%82%D0%B8?node-id=182-101087&p=f&t=XjgRf5uh8uYiGZli-8&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=170%3A107041&hide-ui=1',
-    }],
     team: [
       {
         label: 'Design',
@@ -3421,8 +3451,21 @@
     ],
   });
   const scenarios = $('socialScenarioTemplate').content.cloneNode(true);
+  const backLink = frame.head.querySelector('.df-head__link');
+  backLink.title = 'Назад';
+  backLink.addEventListener('click', event => {
+    event.preventDefault();
+    window.history.back();
+  });
+  const description = document.createElement('p');
+  description.className = 'df-head__sub';
+  description.style.color = 'var(--text-text-color)';
+  description.textContent = 'Виджет позволяет выводить ссылки на соцсети в формате кнопок. Список соцсетей настраивается вручную или из контекста.';
+  frame.head.append(description);
   const scenarioPanelTop = frame.panel.querySelector('.df-panel__top');
-  scenarioPanelTop.append(scenarios.querySelector('#exampleCard'), scenarios.querySelector('#socialScenarioGroups'));
+  const scenarioCard = scenarios.querySelector('#socialScenarioGroups');
+  scenarioCard.prepend(scenarios.querySelector('#exampleCard'));
+  scenarioPanelTop.append(scenarioCard);
   scenarioPanelTop.after(scenarios);
 
   $('showExample').addEventListener('change', ({ target }) => {
@@ -3582,6 +3625,57 @@
   });
 
   const widgetColumn = sel.parentElement;
+  const originalColumnParent = widgetColumn.parentElement;
+
+  let minimumVk;
+  function refreshSizeExamples() {
+    const copy = sel.cloneNode(false);
+    copy.removeAttribute('id');
+    copy.className = 'foot__social size-example-copy';
+    const items = socialItems.cloneNode(true);
+    copy.append(items);
+    for (const button of items.querySelectorAll('button')) {
+      const link = document.createElement('a');
+      for (const attr of button.attributes) link.setAttribute(attr.name, attr.value);
+      if (/^https?:\/\//i.test(button.dataset.link)) {
+        link.href = button.dataset.link;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      link.append(...button.childNodes);
+      button.replaceWith(link);
+    }
+    $('runtimeExample').querySelector('.size-example-copy')?.remove();
+    $('runtimeExample').append(copy);
+    const natural = copy.cloneNode(true);
+    natural.style.width = natural.style.height = '';
+    $('naturalExample').replaceChildren(natural);
+    const minimum = natural.cloneNode(false);
+    const single = items.cloneNode(false);
+    minimumVk = items.querySelector('[data-network="vkontakte"]') ?? minimumVk;
+    if (minimumVk) single.append(minimumVk.cloneNode(true));
+    minimum.append(single);
+    minimum.style.padding = '0';
+    $('minimumExample').replaceChildren(minimum);
+  }
+
+  const sizeObserver = new MutationObserver(refreshSizeExamples);
+  function setSizeExamples(enabled) {
+    if (enabled === !sizeExamples.hidden) return;
+    sizeExamples.hidden = !enabled;
+    $('stage').scrollTop = 0;
+    if (enabled) {
+      $('designExample').append(widgetColumn);
+      refreshSizeExamples();
+      sizeObserver.observe(socialItems, { attributes: true, childList: true, subtree: true, characterData: true });
+      sizeObserver.observe(sel, { attributes: true });
+    } else {
+      sizeObserver.disconnect();
+      originalColumnParent.append(widgetColumn);
+      toBottom();
+    }
+  }
+  $('designExample').addEventListener('scroll', positionItemToolbar);
   const scenarioGroups = $('socialScenarioGroups');
   function setSocialListVariant(value) {
     const inHeader = value === 'header';
@@ -3626,15 +3720,17 @@
   }
 
   function syncDemoScenarios() {
+    const preview = !$('widgetPreview').hidden;
     const cell = !sel.isConnected;
     const shortcut = currentDemoShortcut();
     const context = shortcut === socialListToggle ? socialListContext.value : sel.dataset.context ?? demoContext;
     const empty = cell || (!context && socialItems.children.length === 0);
 
-    emptyScenarios.hidden = !cell;
-    typicalScenarios.hidden = cell;
-    for (const group of typicalGroups) group.hidden = cell;
-    const state = empty ? 'empty' : 'typical';
+    const dimensions = !sizeExamples.hidden;
+    emptyScenarios.hidden = preview || dimensions || !cell;
+    typicalScenarios.hidden = preview || dimensions || cell;
+    for (const group of typicalGroups) group.hidden = preview || dimensions || cell;
+    const state = dimensions ? 'dimensions' : preview ? 'preview' : empty ? 'empty' : 'typical';
     scenarioGroups.querySelector(`[name="socialDemoState"][value="${state}"]`).checked = true;
     for (const option of shortcutOptions) option.checked = option.value === shortcut?.id;
     $('socialListVariants').hidden = shortcut !== socialListToggle;
@@ -3666,9 +3762,16 @@
 
   scenarioGroups.addEventListener('change', ({ target }) => {
     if (target.name !== 'socialDemoState') return;
+    $('widgetPreview').hidden = target.value !== 'preview';
+    $('stage').classList.toggle('is-widget-preview', target.value === 'preview');
     closeWidgetShop(false);
     closeWidgetEditors();
+    setSizeExamples(false);
     restoreDemoState(defaultDemoState);
+    if (target.value === 'dimensions') {
+      setSizeExamples(true);
+      openDemoShortcut(socialGeneralToggle);
+    }
     if (target.value === 'empty') {
       socialItems.replaceChildren();
       sel.dataset.context = '';

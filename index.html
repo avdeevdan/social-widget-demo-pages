@@ -20,11 +20,49 @@
 <link rel="stylesheet" href="vendor/ui-kit/components/right-sidebar/right-sidebar.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/shop/shop.css">
 <link rel="stylesheet" href="vendor/ui-kit/components/scroll-shadow/scroll-shadow.css">
-<link rel="stylesheet" href="styles.css?v=233">
+<link rel="stylesheet" href="styles.css?v=239">
 </head>
 <body>
 <div id="stage" class="stage">
+  <section id="widgetPreview" class="widget-preview" aria-labelledby="widgetPreviewTitle" hidden>
+    <h1 id="widgetPreviewTitle">Превью в магазине</h1>
+    <div class="widget-preview__full">
+      <div>Соцсети</div>
+      <div class="widget-preview__card">
+        <div class="widget-preview__socials" aria-label="ВКонтакте, MAX, Telegram">
+          <span><svg width="32" height="32" aria-hidden="true" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.9578 8.50349C11.7638 8.26349 11.8193 8.15672 11.9578 7.94219C11.9603 7.93974 13.5619 5.7719 13.7269 5.03672L13.7279 5.03623C13.8099 4.76831 13.7279 4.57141 13.3314 4.57141H12.0193C11.6853 4.57141 11.5313 4.74039 11.4488 4.92945C11.4488 4.92945 10.7808 6.49582 9.83577 7.51117C9.53076 7.80455 9.38976 7.89859 9.22325 7.89859C9.14125 7.89859 9.01374 7.80455 9.01374 7.53664V5.03623C9.01374 4.71492 8.92024 4.57141 8.64373 4.57141H6.58066C6.37115 4.57141 6.24665 4.72129 6.24665 4.86088C6.24665 5.16553 6.71916 5.23557 6.76817 6.09272V7.95247C6.76817 8.35998 6.69266 8.43492 6.52516 8.43492C6.07914 8.43492 4.9966 6.86219 4.35508 5.06219C4.22558 4.71296 4.09907 4.5719 3.76256 4.5719H2.45002C2.0755 4.5719 2 4.74088 2 4.92994C2 5.26398 2.44602 6.92488 4.07407 9.11917C5.15911 10.617 6.68716 11.4286 8.07721 11.4286C8.91274 11.4286 9.01474 11.2483 9.01474 10.9383C9.01474 9.50708 8.93924 9.3719 9.35776 9.3719C9.55176 9.3719 9.88577 9.46594 10.6658 10.1884C11.5573 11.045 11.7038 11.4286 12.2029 11.4286H13.5149C13.8889 11.4286 14.0784 11.2483 13.9694 10.8927C13.7199 10.1448 12.0338 8.60635 11.9578 8.50349Z" fill="currentColor"/>
+</svg></span>
+          <span><svg width="32" height="32" aria-hidden="true" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M8.12892 13.9658C6.95127 13.9658 6.404 13.7931 5.45271 13.1024C4.85099 13.8794 2.94556 14.4866 2.86246 13.4478C2.86246 12.6679 2.69054 12.0089 2.4957 11.2894C2.26361 10.4031 2 9.41601 2 7.98576C2 4.56985 4.79082 2 8.0974 2C11.4068 2 14 4.69647 14 8.01741C14.0111 11.287 11.3843 13.9483 8.12892 13.9658ZM8.17763 4.95259C6.56732 4.86913 5.31231 5.98859 5.03437 7.74402C4.80515 9.1973 5.21202 10.9671 5.55873 11.0592C5.72492 11.0995 6.14325 10.7599 6.404 10.498C6.83515 10.7972 7.33723 10.9769 7.85958 11.0189C9.52813 11.0995 10.9538 9.82374 11.0659 8.14979C11.1311 6.47229 9.84641 5.05146 8.17763 4.95547L8.17763 4.95259Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+</svg></span>
+          <span><svg width="32" height="32" aria-hidden="true" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M6.84146 9.42722L6.66337 11.9321C6.91818 11.9321 7.02853 11.8227 7.16087 11.6913L8.3555 10.5496L10.8309 12.3623C11.2849 12.6154 11.6047 12.4821 11.7272 11.9447L13.3521 4.33123L13.3525 4.33078C13.4965 3.65969 13.1098 3.39726 12.6675 3.56189L3.11671 7.21836C2.46489 7.47136 2.47475 7.83472 3.0059 7.99935L5.44765 8.75882L11.1194 5.21002C11.3863 5.03327 11.629 5.13106 11.4293 5.30781L6.84146 9.42722Z" fill="currentColor"/>
+</svg></span>
+        </div>
+        <span class="widget-preview__plus" aria-hidden="true">&#xEAE9;</span>
+      </div>
+    </div>
+    <div class="widget-preview__simple">
+      <h2>Упрощенный рендер</h2>
+      <div class="widget-preview__tile" aria-label="Соцсети"><span aria-hidden="true">&#xEB5C;</span></div>
+      <div class="widget-preview__row"><span aria-hidden="true">&#xEB5C;</span>Соцсети</div>
+    </div>
+  </section>
   <div id="app">
+    <section id="sizeExamples" aria-label="Высота и ширина виджета" hidden>
+      <div class="size-examples__grid">
+        <section id="designExample"><h2>Designtime</h2></section>
+        <section id="runtimeExample"><h2>Runtime</h2></section>
+        <section id="propertyExample" aria-label="Настройки виджета"></section>
+      </div>
+      <section class="size-examples__limits">
+        <h2>Высота по-контенту <span>(не менее 24px)</span></h2>
+        <p>Минимальная ширина (24px до бесконечности)</p>
+        <div id="minimumExample"></div>
+        <div id="naturalExample"></div>
+      </section>
+    </section>
 
     <!-- Шапка конструктора (ui-kit: builder-header, режим редактирования); разметку строит app.js -->
     <header id="header"></header>
@@ -816,7 +854,7 @@
   </div>
 </template>
 <template id="socialScenarioTemplate">
-  <div class="df-card df-card--scen" id="exampleCard">
+  <div id="exampleCard">
     <label class="df-options demo-version">
       <input type="checkbox" role="switch" id="showExample" autocomplete="off" checked>
       Пример внедрения
@@ -826,6 +864,8 @@
     <div class="df-options" role="radiogroup" aria-label="Состояние демки">
       <label class="social-scenarios__option"><input type="radio" name="socialDemoState" value="empty"><span>Пустое</span></label>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoState" value="typical" checked><span>Типовое=Максимальное</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoState" value="preview"><span>Превью виджета</span></label>
+      <label class="social-scenarios__option"><input type="radio" name="socialDemoState" value="dimensions"><span>Высота и ширина виджета</span></label>
     </div>
     <div class="df-options" id="socialEmptyScenarios" role="radiogroup" aria-label="Сценарии пустого состояния" hidden>
       <label class="social-scenarios__option"><input type="radio" name="socialDemoShortcut" value="widgetShopToggle"><span>Добавление виджета из магазина</span></label>
@@ -888,6 +928,6 @@
 <script src="vendor/ui-kit/components/demo-frame/demo-frame.js"></script>
 <script src="vendor/ui-kit/components/builder-header/builder-header.js?v=3"></script>
 <script src="vendor/ui-kit/components/left-sidebar/left-sidebar.js"></script>
-<script src="app.js?v=196"></script>
+<script src="app.js?v=204"></script>
 </body>
 </html>
